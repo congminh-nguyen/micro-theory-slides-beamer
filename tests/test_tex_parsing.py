@@ -5,9 +5,9 @@ from conftest import TEMPLATE
 
 def test_template_frames():
     frames = P.frames_of(str(TEMPLATE))
-    assert len(frames) == 10
-    assert [f["backup"] for f in frames] == [False] * 9 + [True]
-    assert frames[5]["title"].startswith("Cheaper certification keeps every good car certified")
+    assert len(frames) == 11
+    assert [f["backup"] for f in frames] == [False] * 10 + [True]
+    assert frames[6]["title"].startswith("Cheaper certification keeps every good car certified")
 
 
 def test_every_frame_after_the_title_has_an_src_line():

@@ -9,6 +9,7 @@ Details behind SKILL.md §§10–11: the template's components, overlays, boxes,
 - **Theme:** plain, no navigation symbols, frame number bottom right, 7 mm side margins, beamer buttons at `\scriptsize`.
 - **Builds:** defining `\mtsbnotes` before the class puts notes on a second screen; `\PassOptionsToClass{handout}{beamer}` gives the handout. `build.py --notes / --handout` writes the wrappers for you.
 - **Page map:** a shipout hook writes `\jobname.frames` (page → frame), which `inspect_pdf.py` uses to name frames.
+- **Editing by hand:** `talk.tex` is the deck's only source. `assets/latexmkrc` (`$pdf_mode = 5;`) makes `latexmk talk.tex` and Overleaf use XeLaTeX; pdfLaTeX cannot load `fontspec`. Overleaf's TeX Live has the fonts above; elsewhere the preamble falls back without errors.
 
 ## Components
 
@@ -54,6 +55,7 @@ Variant letters: `A` = mechA, `B` = mechB, `N` = navy, `D` = defc, `H` = hlc.
 - `\renewcommand{\arraystretch}{1.3}` when cells hold stacked fractions.
 - Tint (`\keyrow`) or bold only the result the frame is about.
 - Never paste a table from the paper as an image; rebuild it.
+- **Text tables** (the literature strand table, template frame 4): `p{}` columns with `>{\raggedright\arraybackslash}`, widths summing to about 13.5 cm, `\arraystretch` 1.5, one work per line with `\newline`, citations tied with `~` so a year never wraps away from its author.
 
 ## Backup frames [beamer-skill, Jackson]
 After the conclusion, `\appendix` (with `appendixnumberbeamer`, so main frame numbers stay 1…N), then frames for likely questions: the proof of a featured result, the general case behind a special case, the closest paper in detail, a relaxed assumption, a cut result. Link each from its main frame (`\hyperlink{bk-thm2}{\beamergotobutton{Proof idea}}`) and back (`\beamerreturnbutton`). Backup frames do not count toward the time map. References can live here too.

@@ -11,7 +11,7 @@ Every pattern below compiles with the template's preamble (styles `fig`, `box`, 
 - **Overlays inside a picture:** `\begin{scope}[visible on=<2->] … \end{scope}` keeps the space of hidden parts.
 - **Trees:** never `every node/.style`; it also styles the edge labels. Give each node its style.
 
-## Loop with an absorbing state (template frame 4)
+## Loop with an absorbing state (template frame 5)
 ```latex
 \begin{tikzpicture}[fig,node distance=7mm and 9mm]
   \node[box] (pool) {Cars offered};
@@ -27,7 +27,7 @@ Every pattern below compiles with the template's preamble (styles `fig`, `box`, 
 \end{tikzpicture}
 ```
 
-## Probability tree with explicit coordinates (template frame 5)
+## Probability tree with explicit coordinates (template frame 6)
 ```latex
 \begin{tikzpicture}[fig,x=8.2mm,y=10mm]
   \node[box] (root) at (0,0) {Car};
@@ -44,7 +44,7 @@ Every pattern below compiles with the template's preamble (styles `fig`, `box`, 
 \end{tikzpicture}
 ```
 
-## Payoff lines with a computed crossing (template frame 6)
+## Payoff lines with a computed crossing (template frame 7)
 ```latex
 \begin{tikzpicture}[fig,x=24mm,y=4.6mm]
   \draw[->,muted] (0,4) -- (4.3,4) node[lab,below left] {certification cost $k$};
@@ -62,7 +62,7 @@ Every pattern below compiles with the template's preamble (styles `fig`, `box`, 
 \end{tikzpicture}
 ```
 
-## Stacked bars with values from the example (template frame 8)
+## Stacked bars with values from the example (template frame 9)
 ```latex
 \begin{tikzpicture}[fig,y=16mm]
   \pgfmathsetmacro{\gN}{0.25}\pgfmathsetmacro{\bN}{2}       % without certification (example_check.py)

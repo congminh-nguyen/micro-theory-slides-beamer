@@ -24,24 +24,24 @@ By the end, the audience should know: what exists in the economy; what agents wa
 
 | Phase | Output | Gate |
 |---|---|---|
-| 1 Read | `paper/summary.md`, `paper/statements.json`, model extraction, results ledger, notation dictionary (§2) | Every result typed by scope and importance; every statement a frame may box transcribed from its page image |
-| 2 Clarify | One round of questions: length and audience always (unless stated), featured result and proof depth when open, and a free-text question for the user's own requests (§3) | Length, audience and featured result come from the user, or are stated as defaults when nobody answers |
-| 3 Storyboard | A table of frames with purpose, message, what is said, mechanism, visual, maths, takeaway, link (§4) | Ghost-deck test passes; model complete before the first result; `coverage` shows no MISS (§4.5); the user approved the storyline brief (§3) |
-| 4 Example | The running example, computed in `example_check.py` (§6) | Every number on a frame comes from the paper or the script |
+| 1 Read | `paper/summary.md`, `paper/statements.json`, `paper/literature.json`, model extraction, results ledger, notation dictionary (§2) | Every result typed by scope and importance; every statement a frame may box transcribed from its page image |
+| 2 Clarify | One round of questions: length and audience always (unless stated); featured result, proof depth and numbers versus notation when open; and a free-text question for the user's own requests (§3) | Length, audience and featured result come from the user, or are stated as defaults when nobody answers |
+| 3 Storyboard | A table of frames with purpose, message, what is said, mode, mechanism, visual, maths, takeaway, link; the positioning ledger (§4) | Ghost-deck test passes; model complete before the first result; `coverage` shows no MISS (§4.5); the user approved the storyline brief (§3) |
+| 4 Example | A mode for every result (numbers, notation or both) and, where numbers are used, the running example computed in `example_check.py` (§6) | Every mode has a reason; every number on a frame comes from the paper or the script |
 | 5 Build | `talk.tex` → `talk.pdf`, in batches of 5–8 frames (§11) | `build.py`: no ERROR or WARN |
 | 6 Inspect | `shots/*.png` for every page and `shots/contact.png` (§12) | No `<--` lines; every page viewed; checklist passes |
-| 7 Verify | `paper_tools.py check` and `coverage` reports; an independent pass for high-stakes talks (§12.3) | No WARN or MISS; every CHECK confirmed on the page image |
+| 7 Verify | `paper_tools.py check` (statements, numbers, citations and literature positioning) and `coverage` reports; an independent pass for high-stakes talks (§12.3) | No WARN or MISS; every CHECK confirmed on the page image |
 | 8 Humanise | The humanizer pass on the slide language, then `paper_tools.py protect` (§13) | No protect WARN; rebuild and inspection clean |
-| 9 Deliver | `talk.pdf` (+ handout and notes PDFs on request), `talk.tex`, presenter package (§15) | — |
+| 9 Deliver | `talk.pdf` (+ handout and notes PDFs on request), the editable `talk.tex` with `latexmkrc`, presenter package (§15) | — |
 
 Track the phases with the task list. Copy `talk.tex` to `talk.vN.tex` before every edit round.
 
-**Setup.** From this skill's folder, copy `scripts/*.py` into the working folder and `assets/template.tex` to `talk.tex`. Install `pip install pymupdf pillow` (add `--break-system-packages` where pip requires it). The build needs TeX Live 2021 or later with XeLaTeX and latexmk (MacTeX, `texlive-full`, or Overleaf with the XeLaTeX compiler); `paper_tools.py` needs Poppler (`pdftotext`, `pdftoppm`).
+**Setup.** From this skill's folder, copy `scripts/*.py` into the working folder, `assets/template.tex` to `talk.tex` and `assets/latexmkrc` beside it. Install `pip install pymupdf pillow` (add `--break-system-packages` where pip requires it). The build needs TeX Live 2021 or later with XeLaTeX and latexmk (MacTeX, `texlive-full`, or Overleaf with the XeLaTeX compiler); `paper_tools.py` needs Poppler (`pdftotext`, `pdftoppm`).
 
-**Smoke test.** `python3 build.py talk.tex && python3 inspect_pdf.py talk.pdf --tex talk.tex && python3 example_check.py` reports 10 frames (9 main, 1 backup), 15 pages, no `<--` lines, and prints posterior 1/3, price 6 and total surplus 3/2 at k = 3.
+**Smoke test.** `python3 build.py talk.tex && python3 inspect_pdf.py talk.pdf --tex talk.tex && python3 example_check.py` reports 11 frames (10 main, 1 backup), 16 pages, no `<--` lines, and prints posterior 1/3, price 6 and total surplus 3/2 at k = 3.
 
 **Improving an existing deck.**
-1. Read it, build it with `build.py`, and run `inspect_pdf.py` on the PDF.
+1. Read it, build it with `build.py`, and run `inspect_pdf.py` on the PDF. A deck that does not use the template still builds; the lint expects `\note{}` with an SRC line, so offer to add notes rather than treating their absence as errors.
 2. Run the §12.2 checklist and, given the paper, `paper_tools.py check` and `coverage`. The scripts read any Beamer file; formal results are compared with the paper only inside `result` environments, so offer to move them there.
 3. Propose a revised ghost deck or a list of concrete fixes before changing anything.
 
@@ -55,7 +55,7 @@ Track the phases with the task list. Copy `talk.tex` to `talk.vN.tex` before eve
 - **Sources.** Page anchors live in each frame's notes (the `SRC:` line), not as footnotes on the slide. Small result tags inside boxes ("Thm 2") are fine.
 - **Model order.** Physical environment → agents → choices → preferences → information and timing → behaviour → market → equilibrium → welfare; every model component before any result. [Thomson]
 - **Title slide.** Title, authors and institutions, presenter and venue, and a one-sentence pitch.
-- **Running example.** One example with fixed numbers throughout, introduced before the results that use it; a named protagonist when it helps. If the paper's results need different constructions, change the parameters openly in that frame's setup line.
+- **Running example.** Where §6.1 calls for numbers: one example with fixed numbers throughout, introduced before the results that use it; a named protagonist when it helps. If the paper's results need different constructions, change the parameters openly in that frame's setup line.
 - **Look.** Fixed colour roles (§10); sparse at first sight, with cut text moved to the notes as "Moved from the slide: …"; the content fills about three quarters of the height below the title; busy frames build in reading order (§11.2).
 - **Fallback length.** When nobody answers the §3 questions: a 45-minute seminar for a general economics audience, stated at the top of the reply.
 
@@ -90,8 +90,8 @@ Track the phases with the task list. Copy `talk.tex` to `talk.vN.tex` before eve
 
 ### 2.3 Results ledger: type every claim before writing a title
 
-| Label (paper) | Page | Kind | Hypotheses | Quantifiers and strength | Plain-English reading | Proof idea or tool | Imp. | Disposition |
-|---|---|---|---|---|---|---|---|---|
+| Label (paper) | Page | Kind | Hypotheses | Quantifiers and strength | Plain-English reading | Proof idea or tool | Imp. | Mode (§6.1) | Disposition |
+|---|---|---|---|---|---|---|---|---|---|
 
 Kinds: general theorem, existence ("there exist markets…"), comparative static, characterisation (iff), uniqueness, limit or almost-sure statement, example, conjecture. Record weak vs strict (⊇ vs ⊂, ≥ vs >), equilibrium selection ("in the highest-price equilibrium"), and the comparison hypothesis ("identical except k′ < k"). **Importance** starts from `summary.md` (H: a core statement cited in the introduction or at least three times; M: cited; L: never cited); raise a row to H when the pitch rests on it. **Disposition:** "frame N", "notes of frame N" or "CUT" with a reason; every H row needs one (§4.5). Titles, chains and the conclusion are never stronger than this ledger (§7.4).
 
@@ -113,15 +113,15 @@ Ask in one AskUserQuestion round (a second only if a pitch choice is needed). Th
 
 **Always ask, unless the request already answers them:** length and setting (seminar, conference, class); audience (theorists, general economists, mixed). The §1 fallback is what you use when nobody answers; it never counts as an answer.
 
-**Ask when the paper leaves it open:** which result to feature, when two compete; proofs (intuition only, the proof's architecture, or one key step).
+**Ask when the paper leaves it open:** which result to feature, when two compete; proofs (intuition only, the proof's architecture, or one key step); how to tell the main results (§6.1): "Numbers first, then the general statement (Recommended for a mixed room)", "The model's notation, with one example for the key mechanism", "Mostly numbers".
 
-**Always end the round with one free-text question** for the user's own requests: "Anything to stress, cut or add? For example a result you want featured, a slide you need, a question your audience will push on, or a format (handout, speaker notes)." If five questions would be needed, move the proof question to the approval round.
+**Always end the round with one free-text question** for the user's own requests: "Anything to stress, cut or add? For example a result you want featured, a slide you need, a question your audience will push on, or a format (handout, speaker notes)." If more than four questions would be needed, move the proof and mode questions to the approval round.
 
 **Rules for the options:** built from the paper map (name the real result with its page, and the cost: "+4 min, 2 slides; Prop 3 moves to the notes"); recommended option first, labelled "(Recommended)"; storyline options preview a monospace ghost deck with minutes; every question self-contained, because the dialog may be all the user sees.
 
 **The user's requests are binding.** Record each in the storyboard and the brief, with the frame that handles it. When a request conflicts with the paper, build the faithful version and say why in one line. Later requests are handled the same way, round by round (§14). If nobody answers, use the §1 fallback and say so at the top of the reply. A detailed brief from the user is followed; ask only where it contradicts the paper or itself.
 
-**Storyline brief** (after the storyboard): the pitch in one sentence and in 30 seconds; the time map (sections, frames and minutes summing to the slot); the ghost deck of titles with anchors; the notation table; the user's requests, each with its frame; points to confirm with the author.
+**Storyline brief** (after the storyboard): the pitch in one sentence and in 30 seconds; the time map (sections, frames and minutes summing to the slot); the ghost deck of titles with anchors and each result's mode; the notation table; the literature line the paper supports (§4.4); the user's requests, each with its frame; points to confirm with the author.
 
 **Approval gate: nothing is built until the user approves the storyline.** Right after the brief, ask "Build with this storyline?" (options such as "Build it (Recommended)", "Change the featured result or the order", "Change the length") plus a free-text "Anything to change before I build?". Revise and ask again if anything changes. Skip the gate only when the user has said to go ahead without checking in, or nobody is there to answer; then build from the brief, put the brief at the top of the reply, and say which defaults you used. No LaTeX is written before this gate.
 
@@ -131,8 +131,8 @@ Ask in one AskUserQuestion round (a second only if a pitch choice is needed). Th
 
 Organise by **economic logic**, not by the paper's sections, and never in the order the results were found: rebuild the order around the questions and results that best carry the intuition. [Jackson] Write the full storyboard before any LaTeX:
 
-| # | Purpose | Main message (= title) | Say | Needs from earlier | Mechanism | Visual | Maths | Takeaway | Link to next |
-|---|---|---|---|---|---|---|---|---|---|
+| # | Purpose | Main message (= title) | Say | Needs from earlier | Mode | Mechanism | Visual | Maths | Takeaway | Link to next |
+|---|---|---|---|---|---|---|---|---|---|---|
 
 **Say** is two or three sentences the presenter speaks on that frame, written before the Visual and Maths columns; the frame then carries only what a listener must see to follow them, and the Say text opens the frame's notes. [Auto-Slides, Li]
 
@@ -161,8 +161,11 @@ Count frames, not PDF pages: overlay steps add pages, not minutes. Spend the tim
 - At most two lines; never generic, repeated, stronger than the ledger, or ahead of the context it needs. A subtitle adds what the title cannot; it never restates it.
 - **Ghost-deck test:** the titles alone, read in order, tell the argument.
 
-### 4.4 The literature slide
-Two or three strands, each with one line on what it does and one on what this paper adds, written from the paper's own literature section; citations come from its reference list. Say what a cited result is in a few words; never cite as if the room knows the paper. If the paper extends one specific paper, present that paper first. Closest work only; fine comparisons go to the end or a backup frame. [Thomson, Jackson]
+### 4.4 The literature slide: the paper's positioning, not yours
+1. **Read how the paper positions itself** in `summary.md` (from `literature.json`): the works it calls closest, what it builds on or extends, the contrasts it draws, its strands, and any priority claim it makes. Confirm each on the page; take positioning from the introduction when there is no literature paragraph.
+2. **Positioning ledger** in the storyboard: | Work | Strand | Relation in the paper (closest, builds on, extends, contrasts, complements) | What the paper says the work shows | Page |. Every slide line about prior work maps to a row.
+3. **Rules.** Two or three strands in the paper's grouping, each with one line on prior work and one on what this paper adds; citations from its reference list, tied (`Akerlof~(1970)`). Describe a cited work in the paper's words, or check the description against the cited paper; never cite as if the room knows it. Never upgrade a relation ("related to" into "extends"), call another work the closest, or add a priority claim ("first", "novel", "to our knowledge") the paper does not make. The "this paper adds" line restates the paper's own contrast or contribution sentence. If the paper extends one specific paper, present that paper first. Closest work only; fine comparisons go to the end or a backup frame. [Thomson, Jackson]
+4. **Check.** `paper_tools.py check` includes it; `paper_tools.py literature talk.tex paper/` writes the detail to `literature_report.md`. WARN: a stronger relation than the paper's, a priority claim it does not make, its closest work missing from the deck. CHECK (confirm on the page or in the cited paper): a contrast it does not draw, a work described in words the paper never uses about it, a "this paper adds" line its positioning sentences do not support.
 
 ### 4.5 Coverage gate: omissions, checked conservatively [Auto-Slides]
 1. Run `python3 paper_tools.py coverage storyboard.md paper/` (and on `talk.tex` after the build). It lists each H statement as placed, cut or MISS, and prints the paper's pitch sentences.
@@ -184,8 +187,17 @@ For every major prediction, build the chain **initial condition → agent behavi
 
 ---
 
-## 6. The running example: it must calculate, not describe
+## 6. Numbers or notation, and the running example
 
+### 6.1 Choose the mode for each result
+Decide per result, record the mode and a one-line reason in the ledger (§2.3), and show it in the brief.
+- **Numbers** when the result is an existence or "can" claim (the example is the proof: use the paper's construction); when the point is a sign or a surprise (a posterior below the prior, a price that falls); when effects pull in opposite directions and the net matters; when a threshold carries the argument; when the room is mixed or the slot is 20 minutes or less.
+- **Notation** when the content is the generality (a characterisation, a result for every distribution or any number of agents, a comparative static whose sign shows in the formula), where one number would make it look like a special case; when the formula is the story (a first-order condition showing the trade-off, a decomposition into named effects, a sufficient statistic); when the contribution is a technique or the proof's architecture; when no small example respects the model (continuous types, interior conditions, many dimensions) or the easy one is a knife-edge that hides the effect (a uniform distribution that makes a term vanish, a symmetric case for a result about asymmetry).
+- **Both** for a main result before a mixed room: the statement in notation in the result box, the example's numbers for the mechanism, and the takeaway back in general terms, saying what the numbers do not show.
+- **Defaults by audience:** general or mixed, both for main results and numbers for mechanisms; theorists, notation for results and proof architecture, numbers for existence results and surprises; a class, numbers first, then notation.
+- **One mode per frame, or a visible switch** in the setup line ("In the example:", "In general:"). Never mix the example's numbers into a formula written in general symbols; label illustrative numbers when the result is general. A notation frame still reads each formula in words (`\ub`) and defines every symbol on the frame (§7.1, §7.5). Patterns for both modes: `references/method.md`.
+
+### 6.2 The running example: it must calculate, not describe
 - Take it from the paper's own proofs when possible; then every number is the paper's.
 - Map abstract primitives onto concrete, nameable features, and keep the names identical on every frame.
 - Choose simple numbers that survive the operations; derive each threshold once and reuse it. [Thomson]
@@ -264,7 +276,7 @@ Never use red/green as the only contrast; a label always accompanies colour. [Li
 
 **Components:** `\df`, `\mA`, `\mB`, `\lvl`; `\setupline` and `\chip`; `mgrid`/`mcard` model cards; `chains` with `\chainrow`, `\cstep`, `\cres`; `result` (formal statements) with `\gloss`; `\eqbox` and `\ub`; `panel`; `\pill`, `\openq`, `\callout`, `\takeaway`; `\secrow` and `\keyrow` for tables. Signatures, width budgets and examples: `references/beamer-craft.md`.
 
-**Choosing the visual:** a loop with an absorbing state (template frame 4); a probability tree (frame 5); payoff lines with a computed crossing (frame 6); two parallel panels (frame 7); stacked bars with a staged table (frame 8); chains for mechanisms (frames 3 and 9). The full table is in `references/method.md`.
+**Choosing the visual:** chains for mechanisms (template frames 3 and 10); a strand table for the literature (frame 4); a loop with an absorbing state (frame 5); a probability tree (frame 6); payoff lines with a computed crossing (frame 7); two parallel panels (frame 8); stacked bars with a staged table (frame 9). The full table is in `references/method.md`.
 
 **Figures.** Rebuild theory figures in TikZ; never paste them from the paper. Compute every point that must sit on a curve with `\pgfmathsetmacro`; never let labels overlap; label axes directly and say what each variable is; no legends. A data figure is redrawn from the data or, with the user's agreement, cropped from the page with its source. Never paste tables. [Thomson, Jackson, beamer-skill] Patterns: `references/tikz-and-troubleshooting.md`.
 
@@ -299,22 +311,25 @@ Run `python3 inspect_pdf.py talk.pdf --tex talk.tex`. It writes `shots/p-NNN.png
 ECONOMICS  □ primitives match the paper  □ every result at its true scope (existence, weak/strict, selection)
            □ direct effects separated from equilibrium effects  □ welfare claims say whose and which measure
            □ extensions labelled as open questions  □ each assumption tied to the mechanism it supports
-MATHS      □ notation dictionary respected  □ every number in the paper or example_check.py
+MATHS      □ a mode per result, with a reason  □ one mode per frame or a visible switch
+           □ notation dictionary respected  □ every number in the paper or example_check.py
            □ thresholds and probabilities re-derived  □ labels and kinds match the paper  □ boxes match statements.json
            □ proofs: architecture on the frame, details in backup  □ points on TikZ curves computed
 NARRATIVE  □ ghost-deck test  □ problem, why care, what we learn in the first minutes  □ model before the first result
            □ example before the results that use it  □ one purpose per frame  □ main frames ≤ minutes / 2
            □ [CUT IF LATE] on 2-3 frames  □ coverage: no MISS, cuts on CUT: lines  □ the user's requests all handled
+LITERATURE □ strands and closest work as the paper has them  □ no relation stronger than the paper's
+           □ cited works described in the paper's words  □ no priority claim the paper does not make
 VISUAL     □ one dominant message per frame  □ colour roles fixed  □ nothing below 7 pt  □ ≤ 2 boxes, ≤ 2 display equations
 WORDING    □ titles result-driven, ≤ 2 lines  □ one spelling convention  □ no hedges, no signposting  □ reads aloud well
 RENDERING  □ build.py clean  □ inspect_pdf.py clean  □ every page viewed  □ overlays, links and notes work
 ```
 
 ### 12.3 Fidelity verification
-1. `python3 paper_tools.py check talk.tex paper/ [--map notation_map.json] [--spelling british|american]`. **WARN** (fix): a label the paper lacks; an anchor on the wrong page; a number neither in the paper nor from a named script; a citation missing from the references; a hedge word; the wrong spelling convention; missing notes or SRC; a result box with no transcription, or whose maths or scope words (almost surely, there exist, weakly, if and only if, unique…) differ from it. **CHECK** (confirm on the page image): a strong qualifier absent from the anchored pages, a priority claim, a "can/may" claim.
+1. `python3 paper_tools.py check talk.tex paper/ [--map notation_map.json] [--spelling british|american]`. **WARN** (fix): a label the paper lacks; an anchor on the wrong page; a number neither in the paper nor from a named script; a citation missing from the references; a literature claim stronger than the paper's (§4.4); a hedge word; the wrong spelling convention; missing notes or SRC; a result box with no transcription, or whose maths or scope words (almost surely, there exist, weakly, if and only if, unique…) differ from it. **CHECK** (confirm on the page image): a strong qualifier absent from the anchored pages, a priority claim, a "can/may" claim, a description of a cited work the paper does not give.
 2. Compare each transcription in `statements.json` with its page image once, symbol by symbol: `check` trusts the transcriptions.
 3. Run `paper_tools.py coverage talk.tex paper/` and resolve every MISS (§4.5).
-4. **Independent pass** for high-stakes talks or a "final check": a fresh agent gets the PDF, the page images, `statements.json` and `fidelity_report.md`, and checks each transcription, anchor, number and box. Without an agent tool, repeat the visual pass item by item.
+4. **Independent pass** for high-stakes talks or a "final check": a fresh agent gets the PDF, the page images, `statements.json`, `fidelity_report.md` and `literature_report.md`, and checks each transcription, anchor, number, box and literature line. Without an agent tool, repeat the visual pass item by item.
 5. **Comparing two versions:** ask the judge twice with the order swapped, on a five-point scale; count a win only when both orders agree; judge accuracy (with the paper in the prompt), density and flow separately. One-order verdicts from LLM judges are unreliable. [Auto-Slides]
 6. Repeat until there is no WARN or MISS; report what was verified and any errors found in the paper.
 
@@ -342,6 +357,7 @@ Without the humanizer skill, apply the fallback list in `references/humanize-sli
 - **Ambiguous instructions:** take the most plausible reading, do it, and say which reading you took.
 - **Check the user's proposed wording or maths against the paper before applying it;** answer the question first, then apply the faithful version or offer two options.
 - **When an explanation does not land,** change the approach, not the wording: lead with a small numeric example.
+- **The user edited `talk.tex` themselves:** their file is the new base. Run `python3 paper_tools.py changes talk.vN.tex talk.tex` against the last version you sent, list what they changed in one line each, and never revert it. Rebuild and run the checks; if an edit breaks fidelity (a dropped "weakly", a stronger literature claim), say so and propose the fix instead of applying it silently. Frames they added without notes get notes only if they want them.
 - **"Use the empty space":** enlarge figures and boxes, widen chains, re-render; never just add text.
 - **"Is this version better?":** the order-swapped comparison (§12.3).
 - **After every round:** rebuild, re-render the affected pages, view them, run the checker, send the new PDF, and reply in a few lines (what changed, any deviation from the brief, frame count and minutes). A wording round ends with the §13 protect check.
@@ -350,7 +366,8 @@ Without the humanizer skill, apply the fallback list in `references/humanize-sli
 
 ## 15. Delivery and presenter package
 
-- **Send `talk.pdf`** (to view) and **`talk.tex`** (to keep and edit) after each round; add `talk-handout.pdf` and `talk-notes.pdf` when asked. `talk.tex` is self-contained (figures are TikZ) and compiles on any recent TeX installation or on Overleaf with XeLaTeX. `talk-notes.pdf` works with a presenter console such as pdfpc.
+- **Send `talk.pdf`** (to view), **`talk.tex`** (the deck's only source, to keep and edit by hand) and **`latexmkrc`** after each round; add `talk-handout.pdf` and `talk-notes.pdf` when asked. `talk.tex` is self-contained (every figure is TikZ, the components are defined with usage in its preamble) and needs XeLaTeX, not pdfLaTeX.
+- **Tell the user how to edit it,** in three lines the first time: compile with `latexmk talk.tex` (the `latexmkrc` selects XeLaTeX) or upload both files to Overleaf; each frame follows a `% ==== N NAME ====` banner and keeps its speaker notes in `\note{}`; send the edited file back and the next round starts from it (§14). `talk-notes.pdf` works with a presenter console such as pdfpc.
 - **Speaker notes on every frame:** the opening sentence (from the Say column); how to read the exhibit aloud; intuition and likely questions; the transition; a cumulative time cue; `[CUT IF LATE]` where it applies; the SRC line last.
 - **Presenter package (in the reply, briefly):** the time map and frame count; the cut list; the fidelity summary and points for the authors; likely questions (assumptions relaxed, uniqueness and selection, timing, more agents or types, novelty against the closest paper, welfare), each answered in the notes or a backup frame.
 - **Handling questions:** answer clarification questions at once; questions on basic assumptions are often best near the end, when their implications are clear; do not let "why didn't you do X instead" crowd out what the paper did; leave time for discussion. A question you expect from everyone may belong in the main deck. [Jackson]

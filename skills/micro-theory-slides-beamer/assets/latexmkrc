@@ -1,0 +1,2 @@
+# Overleaf and latexmk: compile this deck with XeLaTeX (the template uses fontspec and unicode-math).
+$pdf_mode = 5;

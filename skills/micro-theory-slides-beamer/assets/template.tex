@@ -2,6 +2,9 @@
 % micro-theory-slides-beamer template. Copy to talk.tex, keep the preamble, replace the sample frames.
 % The sample frames present a textbook example (a market for lemons with certification) to show every component.
 % Build: python3 build.py talk.tex   (XeLaTeX via latexmk; --handout and --notes give the other two PDFs)
+% Editing by hand: this file is the whole deck. It needs XeLaTeX (not pdfLaTeX); on Overleaf, upload it with
+% latexmkrc, or set Menu > Compiler > XeLaTeX. Each frame starts after a banner like the one below and keeps
+% its speaker notes in \note{...}; the components are defined, with usage, in the preamble.
 \PassOptionsToPackage{table}{xcolor}
 \documentclass[aspectratio=169,10pt]{beamer}
 \ifdefined\mtsbnotes\usepackage{pgfpages}\setbeameroption{show notes on second screen=right}\fi
@@ -180,7 +183,7 @@ SRC: title page p.1; abstract p.1}
 Read the cards left to right, top to bottom, then the price equation term by term. Every car is worth more
 to buyers than to its owner, so every trade would create value.\par
 Time cue: 2 min.\par
-SRC: Sec 2 p.1}
+SRC: Sec 2 pp.1-2}
 \end{frame}
 
 % ============ 3 QUESTION ============
@@ -201,7 +204,31 @@ Time cue: 4 min.\par
 SRC: Thm 2 p.2; Prop 3 p.2}
 \end{frame}
 
-% ============ 4 UNRAVELLING ============
+% ============ 4 LITERATURE ============
+\begin{frame}{Earlier work shows who certifies; this paper asks when certification raises total surplus}
+\small\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{6.4cm}
+  >{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\lvl{Strand} & \lvl{Prior work} & \lvl{What this paper adds}\\
+\midrule
+\textbf{Adverse selection} & Akerlof~(1970): good cars can leave a market priced at the average car on
+  offer.\newline Viscusi~(1978), the closest: with costly certification, owners of the highest-quality cars
+  certify. & When certification raises total surplus, rather than whether it restores trade\\
+\textbf{Signals and certifiers} & Spence~(1973): costly signals separate types.\newline Lizzeri~(1999): a
+  certifier chooses its fee and what to disclose. & A fixed cost and accurate certificates isolate the
+  welfare cost of certifying\\
+\bottomrule
+\end{tabular}
+\note{%
+One strand at a time, left to right. The paper names Viscusi (1978) as the closest paper; the difference is the
+question, welfare rather than trade. Every description here is the paper's own, from its related-literature
+paragraph.\par
+Time cue: 5 min.\par
+SRC: related literature, Sec 1 p.1}
+\end{frame}
+
+% ============ 5 UNRAVELLING ============
 \begin{frame}{Owners withdraw good cars when the price reflects the average car on offer}
 \centering
 \begin{tikzpicture}[fig,node distance=7mm and 9mm]
@@ -226,7 +253,7 @@ Time cue: 7 min.\par
 SRC: Sec 2 p.1; Sec 3 p.2; example\_check.py}
 \end{frame}
 
-% ============ 5 ADVERSE SELECTION ============
+% ============ 6 ADVERSE SELECTION ============
 \begin{frame}{The cars on offer are worse than the cars on the road}
 \begin{columns}[c]
 \column{0.37\textwidth}
@@ -265,7 +292,7 @@ Time cue: 10 min.\par
 SRC: Prop 1 p.2; proof of Prop 1 p.2; example\_check.py}
 \end{frame}
 
-% ============ 6 CHEAPER CERTIFICATION ============
+% ============ 7 CHEAPER CERTIFICATION ============
 \begin{frame}[label=thm2]{\mA{Cheaper certification} keeps every good car certified and wastes less}
 \centering
 \begin{tikzpicture}[fig,x=24mm,y=4.6mm]
@@ -294,7 +321,7 @@ Time cue: 13 min.\par
 SRC: Thm 2 p.2; Sec 4 p.2; example\_check.py}
 \end{frame}
 
-% ============ 7 SEPARATION ============
+% ============ 8 SEPARATION ============
 \begin{frame}{Certification separates good cars from lemons, and the uncertified price falls to the lemon value}
 \begin{columns}[t]
 \column{0.48\textwidth}
@@ -327,7 +354,7 @@ Time cue: 16 min.\par
 SRC: Sec 4 p.2}
 \end{frame}
 
-% ============ 8 WELFARE ============
+% ============ 9 WELFARE ============
 \begin{frame}{\mB{Costly certification} at $k=3$ creates no new trade and burns part of the surplus}
 \setupline{\chip{certification cost $k=3$}\ \chip{without: highest-price equilibrium}}
 \begin{columns}[c]
@@ -376,7 +403,7 @@ Time cue: 20 min.\par
 SRC: Prop 3 p.2; proof of Prop 3 p.2; example\_check.py}
 \end{frame}
 
-% ============ 9 CONCLUSION ============
+% ============ 10 CONCLUSION ============
 \begin{frame}{Conclusion}
 \begin{chains}[3.6cm]
 \chainrow[A]{Cheaper}{\cstep{Certification costs less}\carrow\cstep{The same owners certify and pay

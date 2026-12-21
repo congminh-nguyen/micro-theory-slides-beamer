@@ -37,16 +37,16 @@ def surplus(traded, certified, k):
     return gains, cost, gains - cost
 
 
-# frame 4: if every car were offered
+# frame 5: if every car were offered
 print("all cars offered: price", pool_price(set(OWNERS)), "< keen owner's value", OWNERS["keen"][1])
-# frame 5: who stays, the posterior, the price
+# frame 6: who stays, the posterior, the price
 p, offered = no_certification()
 share_good = sum(OWNERS[s][2] for s in offered if OWNERS[s][0] == "good") / sum(OWNERS[s][2] for s in offered)
 print("no certification: offered", sorted(offered), "Pr(good | offered) =", share_good, "price =", p)
 g0, c0, s0 = surplus(offered, set(), 0)
 print(f"   gains {g0}, certification costs {c0}, total surplus {s0}; owners: ready {OWNERS['ready'][2] * (p - OWNERS['ready'][1])}, "
       f"bad {OWNERS['bad'][2] * (p - OWNERS['bad'][1])}")
-# frame 6: a keen owner certifies iff 10 - k >= 8
+# frame 7: a keen owner certifies iff 10 - k >= 8
 print("certification threshold for keen owners: k* =", BUYER["good"] - OWNERS["keen"][1])
 for k in (F(3), F(3, 2), F(1)):
     cert = {s for s in ("keen", "ready") if BUYER["good"] - k >= OWNERS[s][1]}

@@ -2,7 +2,8 @@
 """Read a theory paper PDF, and check a Beamer talk against it.
 
   python3 paper_tools.py extract  paper.pdf paper/         page texts, labeled statements, proofs and their tools,
-                                                           storyline candidates, warnings -> paper/summary.md,
+                                                           storyline candidates, the paper's literature positioning,
+                                                           warnings -> paper/summary.md, paper/literature.json,
                                                            and paper/statements.json to fill from page images
   python3 paper_tools.py render   paper.pdf paper/ 3,7-9   page images paper/img/p-007.png for exact reading
   python3 paper_tools.py check    talk.tex paper/ [--map notation_map.json] [--spelling british|american]
@@ -11,11 +12,16 @@
   python3 paper_tools.py coverage storyboard.md|talk.tex paper/ [--min-mentions 3]
                                                            omissions: high-importance statements the talk leaves out
                                                            -> paper/coverage_report.md
+  python3 paper_tools.py literature talk.tex paper/       citations on the slides and in the notes against how the paper
+                                                           positions itself (closest work, builds on, extends, contrasts,
+                                                           priority claims) -> paper/literature_report.md (check runs it too)
   python3 paper_tools.py prose    talk.tex [--out paper/prose.md]
                                                            the deck's words frame by frame, for the humanising pass
   python3 paper_tools.py protect  talk.before.tex talk.tex
                                                            what a language edit changed that it must not: maths,
                                                            numbers, labels, citations, result boxes, SRC lines, scope words
+  python3 paper_tools.py changes  talk.v3.tex talk.tex    frames added, removed, retitled or edited: to pick up the user's
+                                                           own edits before the next round
 
 Pages are PDF page indices (1 = first page of the file), which is what SRC anchors use.
 The text layer garbles fractions, integrals and stacked sub/superscripts: anything with math is confirmed
@@ -351,6 +357,8 @@ def extract(pdf, outdir):
     json.dump(data, open(os.path.join(outdir, "inventory.json"), "w"), indent=1, ensure_ascii=False)
     json.dump(pages, open(os.path.join(outdir, "pages.json"), "w"), ensure_ascii=False)
     open(os.path.join(outdir, "references.txt"), "w").write(refs)
+    lit = positioning(pages, refs)
+    json.dump(lit, open(os.path.join(outdir, "literature.json"), "w"), indent=1, ensure_ascii=False)
     sp = os.path.join(outdir, "statements.json")          # verbatim store, filled from page images (never overwritten)
     if not os.path.exists(sp):
         json.dump([{"key": it["key"], "page": it["page"], "text": "", "text_layer": it["text"][:300]}
@@ -372,6 +380,7 @@ def extract(pdf, outdir):
     S += ["", "## Proofs", "| Of | Pages | Length (chars) | Tools named |", "|---|---|---|---|"]
     S += [f"| {p['of']} | {p['pages']} | {p['chars']} | {', '.join(p['tools'])} |" for p in proofs]
     S += ["", "## Works cited in the introduction"] + [f"- {c} x{n}" for c, n in data["intro_citations"]]
+    S += lit_summary(lit)
     S += ["", "## Tools named anywhere: " + ", ".join(data["tools_in_paper"])]
     open(os.path.join(outdir, "summary.md"), "w").write("\n".join(S) + "\n")
     print("\n".join(S))
@@ -426,6 +435,273 @@ def coverage(target, outdir, k=3):
     print(f"{nh} high-importance statements: {nh - ncut - len(miss)} placed"
           + (f" ({n_on} on a frame)" if parts[0][0] != "storyboard" else "")
           + f", {ncut} cut with a reason, {len(miss)} missing; report {os.path.join(outdir, 'coverage_report.md')}")
+
+
+# ---------- literature positioning: how the paper places itself, and whether the slides say the same ----------
+
+RELATIONS = [   # (relation, cue); a clause can carry several. Order is the report order.
+    ("closest", r"\bclosest\b|\bmost (?:closely )?related\b|\bclosely related\b|\bnearest\b"),
+    ("builds on", r"\bbuilds? on\b|\bbuilding on\b|\bfollows?\b|\bfollowing\b|\bbased on\b|\badapts?\b|\bborrows?\b"
+                  r"|\bwhose (?:model|framework|approach|setup)\b|\buses? (?:the|their|his|her) (?:model|framework|approach|setup|technique)s?\b"),
+    ("extends", r"\bextends?\b|\bextending\b|\bextension of\b|\bgenerali[sz](?:e|es|ed|ing|ation)\b|\brelax(?:es|ing)?\b"),
+    ("contrasts", r"\bin contrast\b|\bunlike\b|\bdiffers?\b|\bdiffering\b|\bwhereas\b|\bdeparts? from\b|\brather than\b"
+                  r"|\bas opposed to\b|\bcontrary to\b|\binstead of\b"),
+    ("similar", r"\bas in\b|\bsimilar(?:ly)?\b|\bin the spirit of\b|\bakin to\b"),
+    ("complements", r"\bcomplement(?:s|ary)?\b|\bin parallel\b"),
+    ("origin", r"\bgoes back to\b|\bstarts? with\b|\bstarted with\b|\bpioneer\w*|\bseminal\b|\boriginat\w*|\bintroduced by\b"),
+    ("confirms", r"\bconsistent with\b|\bconfirms?\b|\bin line with\b|\bechoes?\b"),
+    ("related", r"\brelated to\b|\brelates? to\b|\bcontribut\w+ to\b|\bsee also\b|\bstud(?:y|ies|ied)\b|\bliterature\b"),
+]
+STRONG = ("closest", "builds on", "extends")      # never asserted about a work unless the paper asserts it
+PRIORITY_LIT = re.compile(PRIORITY.pattern[:-3] + r"|to (?:the best of )?our knowledge|has not been (?:studied|analy[sz]ed|considered)"
+                          r"|no (?:previous|prior|existing) (?:paper|work|study|studies))\b", re.I)
+STRAND = re.compile(r"\b(?:literatures? on|work on|research on|papers on|strand[s]? (?:of|on)|line of (?:work|research) on)\s+"
+                    r"([a-z][a-z ,\-]{3,60}?)(?=[.;,]| that\b| which\b| starting\b| since\b| and (?:on|to)\b|$)", re.I)
+STOP = set("""a about above after again against all also although among an and any are as at be because been before being
+between both but by can could did do does doing down during each either even every few for from further had has have having
+he her here hers his how however i if in into is it its itself just less may might more most much must my neither no nor not
+now of off on once only or other our ours out over own per same she should since so some such than that the their theirs them
+then there these they this those though through thus to too under until up upon us very was we were what when where whether
+which while who whom whose why will with within without would yet you your paper papers work works here show shows shown
+study studies studied asks ask find finds found argue argues prove proves author authors this closest related literature
+strand strands line also prior previous existing""".split())
+
+
+def _sentences(text):
+    """Split prose into sentences without breaking 'et al.', initials or 'e.g.'."""
+    t = re.sub(r"\s+", " ", text)
+    t = re.sub(r"\bet al\.", "et al\x02", t)
+    t = re.sub(r"\b(e\.g|i\.e|cf|resp|Sec|Eq|Prop|Thm|Fig|vs)\.", lambda m: m.group(1) + "\x02", t)
+    t = re.sub(r"\b([A-Z])\.(?= ?[A-Z])", "\\1\x02", t)
+    return [s.replace("\x02", ".").strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z(])", t) if s.strip()]
+
+
+def _numbered_refs(refs):
+    """For papers that cite as [12]: number -> 'Surname (year)' from a numbered reference list."""
+    out = {}
+    for m in re.finditer(r"^\s*\[(\d+)\]\s*([A-Z][A-Za-z'\-]+)[^\n]*?\b((?:19|20)\d\d)", refs, re.M):
+        out[m.group(1)] = f"{m.group(2)} ({m.group(3)})"
+    return out
+
+
+def _cites(text, refs, numbered=None):
+    """[(key, display)] for the author-year citations in text that the reference list confirms; key = 'surname year'."""
+    if numbered:
+        text = re.sub(r"\[(\d+(?:\s*[,;]\s*\d+)*)\]",
+                      lambda m: "; ".join(numbered.get(x.strip(), m.group(0)) for x in re.split(r"[,;]", m.group(1))), text)
+    out = []
+    for auth, yr in CITE.findall(text):
+        sur = re.split(r",? (?:and|&) | et al\.", auth)[0].strip()
+        if sur in NOT_AUTHORS or not sur[:1].isupper():
+            continue
+        if refs and not any(yr in refs[m.start():m.start() + 300] for m in re.finditer(re.escape(sur), refs)):
+            continue
+        key = f"{sur.lower()} {yr}"
+        if key not in [k for k, _ in out]:
+            out.append((key, f"{auth} ({yr})"))
+    return out
+
+
+def _relations(clause):
+    low = clause.lower()
+    return [r for r, pat in RELATIONS if re.search(pat, low)]
+
+
+def _stems(text):
+    words = re.findall(r"[a-z][a-z\-]{3,}", re.sub(r"\\\(.+?\\\)", " ", text.lower()))
+    return {w[:5] for w in words if w not in STOP and not re.fullmatch(r"(?:19|20)\d\d", w)}
+
+
+def _attribute(clauses, refs, numbered=None):
+    """{key: set(relations)} for one sentence or slide line: a clause's cues go to the works it cites; a clause
+    citing nothing passes its cues to the works cited just before it."""
+    out, last = {}, []
+    for c in clauses:
+        ks = [k for k, _ in _cites(c, refs, numbered)]
+        rel = set(_relations(c))
+        for k in ks or last:
+            out.setdefault(k, set()).update(rel)
+        last = ks or last
+    return out
+
+
+def positioning(pages, refs):
+    """How the paper positions itself: every sentence before the references that cites a work, the relation cues
+    attached to each work, the works it calls closest, its strands, and any priority claim it makes."""
+    body = "\n".join(pages)
+    cut = max((m.start() for m in re.finditer(r"^\s*(References|Bibliography|REFERENCES)\s*$", body, re.M)), default=len(body))
+    numbered = _numbered_refs(refs)
+    ws = lambda t: re.sub(r"\s+", " ", t)
+    flat = body[:cut]
+    normal = ws(flat)                                   # page starts measured in whitespace-normalised text
+    offs = [len(ws("\n".join(pages[:i]) + ("\n" if i else ""))) for i in range(len(pages))]
+    sents, works, prio, strands = [], {}, [], []
+    pos = 0
+    for s in _sentences(flat):
+        k = normal.find(s[:40], pos)
+        pos = k if k >= 0 else pos
+        page = max(i for i, off in enumerate(offs) if off <= pos) + 1
+        if PRIORITY_LIT.search(s):
+            prio.append({"page": page, "text": s})
+        for m in STRAND.finditer(s):
+            strands.append(m.group(1).strip(" ,"))
+        cites = _cites(s, refs, numbered)
+        prev = sents[-1] if sents else None
+        if not cites:
+            # "We differ from them in ..." continues the previous sentence's works
+            if prev and prev["works"] and len(prev["works"]) <= 2 and \
+                    re.match(r"(?i)(he|she|they|them|his|her|their|this (paper|work|approach)|these (papers|works)|we differ|unlike (him|her|them))\b", s):
+                rel = _relations(s)
+                for k in prev["works"]:
+                    works[k]["relations"] = sorted(set(works[k]["relations"]) | set(rel))
+                    works[k]["sentences"].append(len(sents))
+                sents.append({"page": page, "text": s, "works": prev["works"], "relations": {k: rel for k in prev["works"]}})
+            continue
+        clauses = re.split(r";|,\s+(?=(?:but|while|whereas|although|and unlike|unlike)\b)", s)
+        att = _attribute(clauses, refs, numbered) if len(cites) > 1 else {cites[0][0]: set(_relations(s))}
+        for key, disp in cites:
+            w = works.setdefault(key, {"cite": disp, "relations": [], "mentions": 0, "pages": [], "sentences": []})
+            w["relations"] = sorted(set(w["relations"]) | att.get(key, set()), key=[r for r, _ in RELATIONS].index)
+            w["mentions"] += 1
+            w["pages"] = sorted(set(w["pages"]) | {page})
+            w["sentences"].append(len(sents))
+        sents.append({"page": page, "text": s, "works": [k for k, _ in cites],
+                      "relations": {k: sorted(v) for k, v in att.items()}})
+    return {"works": works, "sentences": sents, "priority": prio, "strands": list(dict.fromkeys(strands)),
+            "closest": [k for k, w in works.items() if "closest" in w["relations"]]}
+
+
+def lit_summary(lit):
+    L = ["", "## How the paper positions itself (literature.json; the literature slide must agree)"]
+    if not lit["works"]:
+        return L + ["- no author-year citations found: read the introduction and the literature section"]
+    L += [f"- Closest: {', '.join(lit['works'][k]['cite'] for k in lit['closest']) or '(the paper names none)'}"]
+    L += [f"- Strands: {'; '.join(lit['strands']) or '(not named: group the citations by paragraph)'}"]
+    L += [f"- Priority claims: {len(lit['priority'])}" + (" (the slides make none)" if not lit["priority"] else
+          "".join(f"\n  - p.{p['page']}: {p['text'][:160]}" for p in lit["priority"]))]
+    L += ["", "| Work | Mentions | Pages | Relations in the paper |", "|---|---|---|---|"]
+    for k, w in sorted(lit["works"].items(), key=lambda kv: -kv[1]["mentions"]):
+        L.append(f"| {w['cite']} | {w['mentions']} | {', '.join(map(str, w['pages']))} | {', '.join(w['relations']) or '-'} |")
+    return L
+
+
+def lit_check(frames, outdir, write=True):
+    """Compare every citation on the frames and in the notes with how the paper itself positions that work.
+    WARN: a work the paper does not cite; a stronger relation than the paper's (closest, builds on, extends);
+    a priority claim the paper does not make; the paper's closest work missing from a deck that has a literature slide.
+    CHECK: a contrast the paper does not draw; a description of a work in words the paper never uses about it;
+    a 'this paper' line on a literature frame that the paper's positioning sentences do not support."""
+    refs = open(os.path.join(outdir, "references.txt")).read() if os.path.exists(os.path.join(outdir, "references.txt")) else ""
+    lp = os.path.join(outdir, "literature.json")
+    if os.path.exists(lp):
+        lit = json.load(open(lp))
+    else:
+        lit = positioning(json.load(open(os.path.join(outdir, "pages.json"))), refs)
+    numbered = _numbered_refs(refs)
+    sents = lit["sentences"]
+    ctx = {}
+    for k, w in lit["works"].items():
+        idx = set(w["sentences"]) | {i + 1 for i in w["sentences"] if i + 1 < len(sents) and not sents[i + 1]["works"]}
+        ctx[k] = " ".join(sents[i]["text"] for i in sorted(idx))
+    pos_text = " ".join(s["text"] for s in sents) + " " + " ".join(
+        json.load(open(os.path.join(outdir, "inventory.json"))).get("contributions", []) if os.path.exists(os.path.join(outdir, "inventory.json")) else [])
+    warn, chk, rows, seen_keys = [], [], [], set()
+    lit_frames = [f for f in frames if len({k for k, _ in _cites(f["text"], refs, numbered)}) >= 2
+                  or re.search(r"(?i)literature|related work|prior work|contribution", f["title"])]
+    for f in frames:
+        n = f["n"]
+        for where, body in (("frame", detex(f["raw"], lines=True)), ("notes", f["notes"])):
+            for line in body.splitlines():
+                if line.startswith(("SRC:", "CUT:")):
+                    continue
+                for cell in line.split(" | "):
+                    clauses = [c for c in re.split(r";|(?<=[.!?])\s+(?=[A-Z])", cell) if c.strip()]
+                    att = _attribute(clauses, refs, numbered)
+                    cell_keys = [k for k, _ in _cites(cell, refs, numbered)]
+                    about, last = {}, []                # the words each work is described by, clause by clause
+                    for c in clauses:
+                        ks = [k for k, _ in _cites(c, refs, numbered)] or last
+                        for k in ks:
+                            about[k] = about.get(k, "") + " " + c
+                        last = ks
+                    if not cell_keys:
+                        if where == "frame" and f in lit_frames and len(_stems(cell)) >= 3:
+                            miss = sorted(_stems(cell) - _stems(pos_text))
+                            if len(miss) >= 2 and len(miss) / len(_stems(cell)) >= 0.5:
+                                chk.append(f"frame {n}: '{cell.strip()[:80]}' is not supported by the paper's positioning "
+                                           f"sentences (unmatched: {', '.join(miss)}); state the contribution as the paper does")
+                        continue
+                    for key in cell_keys:
+                        seen_keys.add(key)
+                        w = lit["works"].get(key)
+                        disp = dict(_cites(cell, refs, numbered))[key]
+                        if not w:
+                            continue                    # not in the references at all: check() already warns
+                        said = set(att.get(key, set()))
+                        for r in STRONG:
+                            if r in said and r not in w["relations"]:
+                                warn.append(f"frame {n} ({where}): calls {disp} '{r}'; the paper describes it as "
+                                            f"{', '.join(w['relations']) or 'a citation only'} (p.{w['pages'][0]})")
+                        if "contrasts" in said and "contrasts" not in w["relations"]:
+                            chk.append(f"frame {n} ({where}): draws a contrast with {disp} that the paper does not draw; confirm")
+                        desc = about.get(key, "")
+                        for _, d in _cites(cell, refs, numbered):
+                            desc = desc.replace(d, " ")
+                        mine = _stems(desc) - {s[:5] for r, _ in RELATIONS for s in [r]}
+                        miss = sorted(mine - _stems(ctx.get(key, "")))
+                        if where == "frame" and len(miss) >= 2 and len(miss) / max(1, len(mine)) >= 0.5:
+                            chk.append(f"frame {n}: describes {disp} in words the paper never uses about it "
+                                       f"({', '.join(miss)}); confirm against the cited paper or keep to the paper's words")
+                        rows.append(f"| {n}{' notes' if where == 'notes' else ''} | {disp} | {', '.join(sorted(said)) or '-'} | "
+                                    f"{', '.join(w['relations']) or '-'} | p.{', '.join(map(str, w['pages']))}: "
+                                    f"{ctx.get(key, '')[:160].replace('|', '/')} |")
+        if not lit["priority"]:
+            for where, body in (("frame", f["text"]), ("notes", f["notes"])):
+                for m in PRIORITY_LIT.finditer(re.sub(r"\\\(.+?\\\)", " ", body)):
+                    warn.append(f"frame {n} ({where}): priority claim '{m.group(0)}', which the paper does not make")
+    for k in lit["closest"]:
+        if k not in seen_keys:
+            msg = f"the paper calls {lit['works'][k]['cite']} its closest work (p.{lit['works'][k]['pages'][0]}); it is on no frame and in no notes"
+            (warn if lit_frames else chk).append(msg + ("" if lit_frames else " (the deck has no literature frame)"))
+    if write:
+        rep = ["# Literature report", "", *lit_summary(lit)[1:], "", "## Citations on the slides and in the notes",
+               "| Frame | Work | Slide says | Paper says | Paper's words |", "|---|---|---|---|---|", *rows,
+               "", "## WARN (fix)"] + [f"- {w}" for w in dict.fromkeys(warn)] + ["", "## CHECK (confirm)"] + [f"- {c}" for c in dict.fromkeys(chk)]
+        open(os.path.join(outdir, "literature_report.md"), "w").write("\n".join(rep) + "\n")
+    return list(dict.fromkeys(warn)), list(dict.fromkeys(chk)), len(lit_frames)
+
+
+def literature(src, outdir):
+    frames = frames_of(src)
+    warn, chk, nlit = lit_check(frames, outdir)
+    for w in warn: print("WARN ", w)
+    for c in chk: print("CHECK", c)
+    print(f"{nlit} literature frame(s); {len(warn)} WARN, {len(chk)} CHECK; report {os.path.join(outdir, 'literature_report.md')}")
+
+
+def changes(old, new):
+    """What changed between two versions of a deck, frame by frame: for picking up the user's own edits."""
+    A, B = frames_of(old), frames_of(new)
+    ta, tb = [f["title"].strip() for f in A], [f["title"].strip() for f in B]
+    sm = difflib.SequenceMatcher(a=ta, b=tb, autojunk=False)
+    n_changed = 0
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            for a, b in zip(A[i1:i2], B[j1:j2]):
+                parts = [p for p, x, y in (("body", a["raw"], b["raw"]), ("notes", a["notes"], b["notes"])) if x != y]
+                if parts:
+                    n_changed += 1
+                    print(f"CHANGED  frame {b['n']} ({b['title'][:60]}): {' and '.join(parts)}")
+        elif op == "replace" and i2 - i1 == j2 - j1:
+            for a, b in zip(A[i1:i2], B[j1:j2]):
+                n_changed += 1
+                print(f"RETITLED frame {b['n']}: '{a['title'][:50]}' -> '{b['title'][:50]}'")
+        else:
+            for a in A[i1:i2]:
+                print(f"REMOVED  old frame {a['n']} ({a['title'][:60]})")
+            for b in B[j1:j2]:
+                print(f"ADDED    frame {b['n']} ({b['title'][:60]})")
+    print(f"{len(A)} -> {len(B)} frames; {n_changed} changed in place")
 
 
 SCOPE = ["almost surely", "with probability one", "with positive probability", "there exist", "there exists", "weakly",
@@ -578,6 +854,8 @@ def check(src, outdir, mapfile, spelling=None):
             rep.append(f"- math: `{d.strip()[:110]}` -> compare with the anchored page image")
         visual |= anchored
         rep.append("")
+    lw, lc, _ = lit_check(frames, outdir)               # citations against the paper's own positioning (§4.4)
+    warn += lw; chk += lc
     rep += ["## Pages to view as images", ", ".join(f"p.{p}" for p in sorted(visual))]
     rep += ["", "## WARN (fix)"] + [f"- {w}" for w in dict.fromkeys(warn)] + ["", "## CHECK (confirm)"] + [f"- {c}" for c in dict.fromkeys(chk)]
     open(os.path.join(outdir, "fidelity_report.md"), "w").write("\n".join(rep) + "\n")
@@ -682,8 +960,8 @@ def protect(old, new):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["extract", "render", "check", "coverage", "prose", "protect"])
-    ap.add_argument("src"); ap.add_argument("outdir", nargs="?", help="paper/ folder; for protect, the new .tex")
+    ap.add_argument("cmd", choices=["extract", "render", "check", "coverage", "literature", "prose", "protect", "changes"])
+    ap.add_argument("src"); ap.add_argument("outdir", nargs="?", help="paper/ folder; for protect and changes, the new .tex")
     ap.add_argument("pages", nargs="?"); ap.add_argument("--map")
     ap.add_argument("--spelling", choices=["british", "american"], help="flag spellings of the other convention")
     ap.add_argument("--min-mentions", type=int, default=3, help="mentions that make a core statement high-importance")
@@ -692,4 +970,5 @@ if __name__ == "__main__":
     {"extract": lambda: extract(a.src, a.outdir), "render": lambda: render(a.src, a.outdir, a.pages or "1"),
      "check": lambda: check(a.src, a.outdir, a.map, a.spelling),
      "coverage": lambda: coverage(a.src, a.outdir, a.min_mentions),
+     "literature": lambda: literature(a.src, a.outdir), "changes": lambda: changes(a.src, a.outdir),
      "prose": lambda: prose(a.src, a.out), "protect": lambda: protect(a.src, a.outdir)}[a.cmd]()
