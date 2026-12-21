@@ -1116,8 +1116,12 @@ def check(src, outdir, mapfile, spelling=None):
             texts = re.findall(r"\\text\{([^}]*)\}", text + notes)
             prose_words = re.sub(r"\\[A-Za-z]+", " ", words + " " + nomath(notes) + " " + " ".join(texts))
             wrong, name = (AMERICAN, "American") if spelling == "british" else (BRITISH, "British")
+            boxed = " ".join(detex(body) for _, body in f.get("boxes", []))   # quoted from the paper: its spelling
+            count = lambda w, t: len(re.findall(rf"\b{re.escape(w)}\b", t))
             for m in wrong.finditer(prose_words):
                 w = m.group(0)
+                if count(w, prose_words) <= count(w, boxed):
+                    continue
                 if w.lower() not in BRIT_OK and not w.lower().endswith("size"):
                     warn.append(f"frame {n}: {name} spelling '{w}' in a {spelling} deck")
         # formal result boxes against the verbatim transcriptions in statements.json (§2.1, §7.4)

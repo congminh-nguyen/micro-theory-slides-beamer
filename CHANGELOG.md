@@ -32,6 +32,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 - `build.py` accepts an `SRC:` line that opens the note (`\note{SRC: …}`).
+- The spelling check leaves result boxes alone: a box quotes the paper, in the paper's spelling.
 
 ## [1.2.0] - 2026-12-21
 

@@ -113,3 +113,14 @@ def _tiny_pdf(path, lines):
     out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n" + "".join(f"{o:010d} 00000 n \n" for o in offs)
     out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"
     path.write_bytes(out.encode("latin-1"))
+
+
+def test_a_result_box_keeps_the_papers_spelling(capsys, template, paper_dir):
+    s = template.read_text().replace("and total surplus is weakly higher in $M'$.",
+                                     "and total surplus is weakly higher in $M'$, whatever the buyers' behavior.")
+    template.write_text(s)
+    P.check(str(template), str(paper_dir), None, "british")
+    assert "spelling 'behavior'" not in capsys.readouterr().out          # quoted in a result box
+    template.write_text(s.replace("Time cue: 13 min.", "Time cue: 13 min. Mind the buyers' behavior."))
+    P.check(str(template), str(paper_dir), None, "british")
+    assert "spelling 'behavior'" in capsys.readouterr().out              # the speaker's own words
