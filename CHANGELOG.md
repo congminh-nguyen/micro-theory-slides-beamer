@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Older journal layouts in `extract`: archive download stamps are removed before reading; unnumbered headings in
+  capitals are found; statements under a name ("PRICING RULE: …") are extracted like numbered ones; an
+  unlabelled abstract is read from the lines before the introduction; contribution sentences are found anywhere in
+  the paper; numbered references with capitalised, wrapped entries are mapped to author-year form; citations in
+  footnotes take their context from the sentence that carries the footnote mark.
+- `check` compares a result box labelled with a statement's name, and warns when a box rewords the transcribed
+  statement (beyond a dropped qualifier declared in the notes).
+
+### Fixed
+- Citation lookups ignore case, so references printed in capitals are found.
+- Proof lengths and page ranges run to the end of the proof, not 1,500 characters.
+- "10%" on a slide matches "10 per cent" in the paper.
+- Sentences no longer run across page breaks, running heads and footnotes; a priority claim is reported once.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added

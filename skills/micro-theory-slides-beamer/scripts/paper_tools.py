@@ -35,7 +35,8 @@ ABBR = {"thm": "Theorem", "prop": "Proposition", "lem": "Lemma", "cor": "Corolla
         "ass": "Assumption", "asm": "Assumption", "ex": "Example", "conj": "Conjecture", "rem": "Remark"}
 LABEL = re.compile(rf"^\s*(?P<kind>{KINDS})\s+(?P<num>[A-Z]?\d+(?:\.\d+)*[a-z]?)\s*(?P<name>\([^)]{{1,80}}\))?\s*[.:](?!\d)\s*",
                    re.I | re.M)
-PROOF = re.compile(rf"^\s*Proof(?:\s+of\s+(?P<kind>{KINDS})\s+(?P<num>[A-Z]?\d+(?:\.\d+)*[a-z]?))?\s*[.:]", re.I | re.M)
+PROOF = re.compile(rf"^\s*Proof(?:\s+of\s+(?P<kind>{KINDS})\s+(?P<num>[A-Z]?\d+(?:\.\d+)*[a-z]?))?\s*[.:]"
+                   r"|^\s*PROOF(?: OF [A-Z][A-Z'’ \-]{2,40})?\s*$", re.I | re.M)
 TOOLS = ["fixed point", "Brouwer", "Kakutani", "Tarski", "Schauder", "envelope theorem", "implicit function theorem",
          "integration by parts", "pointwise maxim", "revelation principle", "single crossing", "single-crossing",
          "supermodular", "Topkis", "monotone comparative statics", "Milgrom", "virtual valu", "ironing",
@@ -43,15 +44,24 @@ TOOLS = ["fixed point", "Brouwer", "Kakutani", "Tarski", "Schauder", "envelope t
          "KKT", "separating hyperplane", "Berge", "maximum theorem", "contraction mapping", "Bellman",
          "dynamic programming", "induction", "intermediate value", "Farkas", "Hall's", "Zorn", "compactness",
          "dominated convergence", "one-shot deviation", "backward induction", "first-order approach", "Myerson"]
-CONTRIB = re.compile(r"\b(we show|this paper shows|we prove|our main result|we find|we characterize|we establish|"
-                     r"we provide|this paper (studies|asks|develops|proposes|introduces)|main contribution|we derive)\b", re.I)
+CONTRIB = re.compile(r"\b(we show|we prove|our main result|we find|we (?:completely )?characteri[sz]e|we establish|we provide|"
+                     r"we derive|main contribution|(?:this|the present) paper (?:\w+ ){0,2}(?:shows|studies|asks|develops|"
+                     r"proposes|introduces|characteri[sz]es|proves|derives|establishes)|contribution of (?:this|the present) paper|"
+                     r"(?:basic|main|major|central|key) results? of (?:this|the present) paper)\b", re.I)
 CITE = re.compile(r"\b([A-Z][A-Za-z'\-]+(?:,? (?:and|&) [A-Z][A-Za-z'\-]+| et al\.)?),? \(?((?:19|20)\d\d)[a-z]?\)?")
 QUALIFIERS = ["unique", "uniquely", "always", "never", "every", "only", "if and only if", "iff", "necessary",
               "sufficient", "generic", "generically", "strictly", "all", "any", "robust", "general"]
 PRIORITY = re.compile(r"\b(first (paper|to|study|result|model)|we are the first|novel|new (result|approach|method|insight))\b", re.I)
 NOT_AUTHORS = {"Section", "Proposition", "Theorem", "Lemma", "Figure", "Table", "Example", "Assumption", "Appendix",
                "Step", "Version", "Draft", "January", "February", "March", "April", "May", "June", "July", "August",
-               "September", "October", "November", "December"}
+               "September", "October", "November", "December", "Jan", "Feb", "Mar", "Apr", "Jun", "Jul", "Aug", "Sep",
+               "Sept", "Oct", "Nov", "Dec", "Vol", "No", "Spring", "Summer", "Autumn", "Fall", "Winter"}
+# result-like nouns that name an unnumbered statement: "PRICING RULE: ...", "MAIN THEOREM. ..."
+NAMED_KINDS = "RULE|THEOREM|PROPOSITION|LEMMA|COROLLARY|RESULT|PRINCIPLE|PROPERTY|CONDITION|CLAIM|DEFINITION|ASSUMPTION|AXIOM|HYPOTHESIS"
+NAMED = re.compile(rf"^\s*(?P<label>(?:[A-Z][A-Z'’\-]+ ){{0,3}}(?P<kind>{NAMED_KINDS}))\s*[:.]\s+(?=\S)", re.M)
+# download stamps that archives print on every page (JSTOR and similar): dropped before any reading
+STAMP = re.compile(r"^(?:This content downloaded from.*|\d{1,3}(?:\.\d{1,3}){3} on .*UTC.*|All use subject to .*"
+                   r"|Downloaded from https?://\S+.*|Electronic copy available at.*)$\n?", re.M)
 
 
 CORE = {"Theorem", "Proposition", "Corollary", "Definition", "Assumption", "Condition", "Axiom"}
@@ -67,7 +77,9 @@ def importance(it, k=3):
 
 def key_pat(key):
     """Regex for a label in prose: 'Proposition 2.1', 'Prop. 2.1', 'Prop 2.1'."""
-    kind, num = key.split(" ", 1)
+    kind, num = key.split(" ", 1) if " " in key else (key, "")
+    if not re.match(r"[A-Z]?\d", num):                  # a named statement ("Pricing Rule"): match the name
+        return re.compile(r"\b" + r"\s+".join(map(re.escape, key.split())) + r"\b", re.I)
     ab = "|".join(a.capitalize() + r"\.?" for a, k in ABBR.items() if k == kind)
     return re.compile(rf"\b(?:{kind}s?{'|' + ab if ab else ''})\s+{re.escape(num)}(?![\d.]*\d)", re.I)
 
@@ -248,6 +260,11 @@ def pdftext(pdf):
     return pages[:-1] if pages and not pages[-1].strip() else pages
 
 
+def strip_stamps(pages):
+    """Drop archive download stamps (they carry dates and IP numbers that would pass for citations and numbers)."""
+    return [STAMP.sub("", t) for t in pages]
+
+
 def norm(s, cmap=None):
     """Normalize for comparison: unify primes/minus/Greek variants, drop spaces and sub/superscript markers."""
     s = unicodedata.normalize("NFKC", s)
@@ -262,6 +279,12 @@ def norm(s, cmap=None):
 
 def is_heading(lines, i):
     l = lines[i].strip()
+    caps = re.sub(r"(?<=[A-Z])\d{1,2}$", "", l)           # "MODEL2": a footnote mark on an unnumbered heading
+    if re.fullmatch(r"[A-Z][A-Z'’\- ]{2,58}[A-Z]", caps):  # an unnumbered heading in capitals: "THE MODEL"
+        if (re.match(r"(TABLE|FIGURE|FIG)\b", caps) or len(caps.split()) > 8
+                or not any(len(w) >= 3 for w in caps.split()) or NAMED.match(l + " x")):
+            return None
+        return re.sub(r"(['’])S\b", r"\1s", caps.title())
     m = re.match(r"^((?:\d{1,2}(?:\.\d{1,2})*)|[A-Z]|[IVX]{1,4})\.?(\s+(.{2,70}))?$", l)
     if not m:
         return None
@@ -275,7 +298,8 @@ def is_heading(lines, i):
 
 def extract(pdf, outdir):
     os.makedirs(outdir, exist_ok=True)
-    pages = pdftext(pdf)
+    raw = pdftext(pdf)
+    pages = strip_stamps(raw)
     flat, offs = "", []                                  # flat text with page offsets for spans
     for t in pages:
         offs.append(len(flat)); flat += t + "\n"
@@ -290,7 +314,7 @@ def extract(pdf, outdir):
             flags.append(f"p.{i}: almost no text layer ({chars} chars) but an image: scanned page; OCR or read the image")
         elif short > 0.2:
             flags.append(f"p.{i}: math-heavy ({short:.0%} fragment lines): read statements and equations from the image")
-        if re.search(r"JSTOR|This content downloaded from|Terms and Conditions of Use", t) and i == 1:
+        if re.search(r"JSTOR|This content downloaded from|Terms and Conditions of Use", raw[i - 1]) and i == 1:
             flags.append("p.1: JSTOR or publisher cover page; printed page numbers differ from PDF page indices")
         for l in lines[:2] + lines[-2:]:
             m = re.match(r"^\s*(\d{1,4})\s*$|^\s*(\d{1,4})\s+[A-Z][^.]{5,}$|^.*[A-Za-z]\s+(\d{1,4})\s*$", l)
@@ -304,12 +328,18 @@ def extract(pdf, outdir):
         for j in range(len(ls)):
             h = is_heading(ls, j)
             if h and not LABEL.match(ls[j]):
-                heads.append({"title": h, "page": pi})
-    intro_end = next((flat.find(h["title"].split(" ", 1)[1], offs[h["page"] - 1]) for h in heads
-                      if re.match(r"^(2|II)\b", h["title"])), offs[min(2, len(offs) - 1)])
+                heads.append({"title": h, "page": pi, "line": ls[j].strip()})
+    seen_titles = Counter(h["title"] for h in heads)
+    heads = [h for h in heads if seen_titles[h["title"]] < 3]          # a running head repeats on every page
+    for h in heads:
+        h["pos"] = flat.find(h.pop("line"), offs[h["page"] - 1])
+    after_intro = [h for k, h in enumerate(heads) if k and re.search(r"(?i)introduction", heads[k - 1]["title"])]
+    numbered_2 = [h for h in heads if re.match(r"^(2|II)\b", h["title"])]
+    intro_end = next((h["pos"] for h in numbered_2 + after_intro if h["pos"] >= 0), offs[min(2, len(offs) - 1)])
 
-    marks = [("label", m) for m in LABEL.finditer(flat)] + [("proof", m) for m in PROOF.finditer(flat)]
-    heads_pos = [flat.find(h["title"].split(" ", 1)[1], offs[h["page"] - 1]) for h in heads]
+    marks = [("label", m) for m in LABEL.finditer(flat)] + [("proof", m) for m in PROOF.finditer(flat)] + \
+            [("named", m) for m in NAMED.finditer(flat)]
+    heads_pos = [h["pos"] for h in heads]
     refs_at = max((m.start() for m in re.finditer(r"^\s*(References|Bibliography|REFERENCES)\s*$", flat, re.M)), default=-1)
     stops = sorted([m.start() for _, m in marks] + [p for p in heads_pos if p >= 0] + [refs_at, len(flat)])
     nxt = lambda pos: next(s for s in stops if s > pos)
@@ -321,9 +351,21 @@ def extract(pdf, outdir):
         prev = before.rstrip().splitlines()[-1].rstrip()
         return bool(re.search(r"[.:;)\]]\d{0,2}$|^\(?\d+\)?$", prev)) or len(prev) < 40 and not prev.endswith(",")
     for typ, m in sorted(marks, key=lambda x: x[1].start()):
-        if typ == "label" and (not starts_paragraph(m.start()) or not re.match(r"[ \t]*\S", flat[m.end():m.end() + 3])):
+        if typ in ("label", "named") and (not starts_paragraph(m.start()) or not re.match(r"[ \t]*\S", flat[m.end():m.end() + 3])):
             continue
-        end = min(nxt(m.start()), m.end() + 1500)
+        if typ == "named":                                  # an unnumbered statement under a name: "PRICING RULE: ..."
+            end = min(nxt(m.start()), m.end() + 1500)
+            key = re.sub(r"(['’])S\b", r"\1s", m.group("label").title())
+            if any(it["key"] == key for it in items):
+                continue
+            ment = [x.start() for x in key_pat(key).finditer(flat) if x.start() != m.start()]
+            body = re.sub(r"\s+", " ", flat[m.end():end]).strip()
+            items.append({"key": key, "kind": m.group("kind").title(), "num": "", "name": "", "page": page_of(m.start()),
+                          "pos": m.start(), "text": body[:1200], "mentions": len(ment),
+                          "in_intro": any(p < intro_end for p in ment), "named": True,
+                          "math": bool(re.search(r"[=<>≤≥∈∑∫]|\b[a-zA-Zθπ]\s*\(", body[:600]))})
+            continue
+        end = min(nxt(m.start()), m.end() + 1500) if typ == "label" else nxt(m.start())
         body = re.sub(r"\s+", " ", flat[m.end():end]).strip()
         if typ == "label":
             kind = m.group("kind").capitalize()
@@ -338,20 +380,44 @@ def extract(pdf, outdir):
                           "mentions": len(ment), "in_intro": any(p < intro_end for p in ment),
                           "math": bool(re.search(r"[=<>≤≥∈∑∫]|\b[a-zA-Zθπ]\s*\(", body[:600]))})
         else:
-            owner = f"{m.group('kind').capitalize()} {m.group('num')}" if m.group("kind") else \
+            owner = f"{m.group('kind').capitalize()} {m.group('num')}" if m.groupdict().get("kind") else \
                 next((it["key"] for it in reversed(items) if it["pos"] < m.start()), None)
             text = re.sub(r"\s+", " ", flat[m.start():end])
             proofs.append({"of": owner, "pages": f"{page_of(m.start())}-{page_of(end - 1)}", "chars": end - m.start(),
                            "tools": sorted({t for t in TOOLS if t.lower() in text.lower()})})
     for it in items:
         it.pop("pos")
+    if not items:
+        flags.append("no numbered or named statements found: the paper states its results in prose. Add every statement "
+                     "a slide will box to statements.json by hand, under a key of your choosing (\"Main result\")")
+    elif all(it.get("named") for it in items):
+        flags.append("no numbered statements; named ones found (" + ", ".join(it["key"] for it in items[:6]) +
+                     "): box them under those names, and add any result stated only in prose to statements.json by hand")
     intro = re.sub(r"\s+", " ", flat[:intro_end])
     abstract = re.search(r"Abstract\.?\s*(.{50,1500}?)(?:\s1\.?\s+Introduction|\sIntroduction|\sKeywords|\sJEL)", intro, re.I)
-    contrib = [s.strip() for s in re.split(r"(?<=[.!?])\s+", intro) if CONTRIB.search(s)][:8]
+    abstract = abstract.group(1).strip() if abstract else None
+    if not abstract:                     # unlabelled abstract: the lines between the title block and "Introduction"
+        ih = next((h for h in heads if re.search(r"(?i)^(1\.?\s+|I\.?\s+)?introduction$", h["title"]) and h["pos"] > 0), None)
+        if ih:
+            block = flat[offs[ih["page"] - 1]:ih["pos"]].splitlines()
+            caps = [k for k, l in enumerate(block) if l.strip() and (l.strip().isupper() or re.match(r"(?i)by\s", l.strip()))]
+            cand = re.sub(r"\s+", " ", " ".join(block[caps[-1] + 1:] if caps else block)).strip()
+            abstract = cand if 100 <= len(cand) <= 1500 else None
     refs = flat[refs_at:] if refs_at >= 0 else ""
-    intro_cites = Counter(f"{a} ({y})" for a, y in CITE.findall(intro) if a.split()[0] not in NOT_AUTHORS)
+    sentences = re.split(r"(?<=[.!?])\s+", FOOTMARK.sub("", re.sub(r"\s+", " ", flat[:refs_at if refs_at > 0 else len(flat)])))
+    contrib = [s.strip() for s in re.split(r"(?<=[.!?])\s+", intro) if CONTRIB.search(s)]
+    strong = re.compile(r"(?i)\b(?:(?:basic|main|major|central|key) results? of|contribution of) (?:this|the present) paper\b")
+    for k, x in enumerate(sentences):                  # stated later in the paper: keep the sentence it points to
+        if strong.search(x) and x.strip() not in contrib:
+            if re.match(r"(?i)(this|these|that)\b", x.strip()) and k:
+                contrib.append(sentences[k - 1].strip())
+            contrib.append(x.strip())
+            if re.search(r"(?i)\bis to (show|prove|characteri[sz]e)\b", x) and k + 1 < len(sentences):
+                contrib.append(sentences[k + 1].strip())
+    contrib = list(dict.fromkeys(re.sub(r"^(?:[A-Z][A-Z'’.\-]+\s+)+(?=[A-Z][a-z])", "", c) for c in contrib))[:10]
+    intro_cites = Counter(d for _, d in _cites(intro, refs, _numbered_refs(refs)))
     data = {"pdf": os.path.abspath(pdf), "pages": len(pages), "printed_page_offset": offset[0][0] if offset else None,
-            "flags": flags, "abstract": abstract.group(1).strip() if abstract else None, "contributions": contrib,
+            "flags": flags, "abstract": abstract, "contributions": contrib,
             "sections": heads, "items": items, "proofs": proofs, "intro_citations": intro_cites.most_common(15),
             "references_found": bool(refs), "tools_in_paper": sorted({t for t in TOOLS if t.lower() in re.sub(r"\s+", " ", flat).lower()})}
     json.dump(data, open(os.path.join(outdir, "inventory.json"), "w"), indent=1, ensure_ascii=False)
@@ -377,6 +443,10 @@ def extract(pdf, outdir):
           f"{importance(it)} | {'yes' if it['math'] else ''} | {it['text'][:110].replace('|', '/')} |" for it in items]
     S += ["", f"statements.json lists the {sum(importance(it) == 'H' for it in items)} H statements with empty text: "
           "transcribe each from its page image, one per pass, and add any other statement a slide will box."]
+    named_in_text = Counter(m.group(1) for m in re.finditer(
+        r"\b([A-Z][a-z]+['’]s (?:Rule|Theorem|Lemma|Principle|Index|Problem|Condition|Property|Formula))\b", flat))
+    if named_in_text:
+        S += ["", "Results named in the text: " + ", ".join(f"{k} x{v}" for k, v in named_in_text.most_common(6) if v >= 2)]
     S += ["", "## Proofs", "| Of | Pages | Length (chars) | Tools named |", "|---|---|---|---|"]
     S += [f"| {p['of']} | {p['pages']} | {p['chars']} | {', '.join(p['tools'])} |" for p in proofs]
     S += ["", "## Works cited in the introduction"] + [f"- {c} x{n}" for c, n in data["intro_citations"]]
@@ -464,41 +534,88 @@ now of off on once only or other our ours out over own per same she should since
 then there these they this those though through thus to too under until up upon us very was we were what when where whether
 which while who whom whose why will with within without would yet you your paper papers work works here show shows shown
 study studies studied asks ask find finds found argue argues prove proves author authors this closest related literature
-strand strands line also prior previous existing""".split())
+strand strands line also prior previous existing one ones get gets got own each other others first then thus
+earlier later""".split())
+
+
+RUNNING = re.compile(r"^\s*(?:\d{1,4}|\d{1,4}\s+[A-Z][A-Z.,' \-]{3,}|[A-Z][A-Z.,' \-]{3,}\s+\d{1,4})\s*$", re.M)
 
 
 def _sentences(text):
-    """Split prose into sentences without breaking 'et al.', initials or 'e.g.'."""
-    t = re.sub(r"\s+", " ", text)
+    """Split prose into sentences without breaking 'et al.', initials or 'e.g.'. Page numbers and running heads
+    are dropped, and a footnote ('4 See, for example, ...') starts a sentence of its own."""
+    t = RUNNING.sub("", text)
+    t = re.sub(r"\n(?=\s*\d{1,2}\s?[A-Z\"“'])", "\n\x03", t)
+    return [x for part in t.split("\x03") for x in _split(part)]
+
+
+FOOTMARK = re.compile(r"(?<=[a-z][.!?,;:])\d{1,2}(?=\s+[A-Z])")   # "model.4 The": a footnote mark after a sentence
+
+
+def _split(text):
+    t = FOOTMARK.sub(lambda m: m.group(0) + "\x04", re.sub(r"\s+", " ", text))   # split there, keep the mark
     t = re.sub(r"\bet al\.", "et al\x02", t)
     t = re.sub(r"\b(e\.g|i\.e|cf|resp|Sec|Eq|Prop|Thm|Fig|vs)\.", lambda m: m.group(1) + "\x02", t)
     t = re.sub(r"\b([A-Z])\.(?= ?[A-Z])", "\\1\x02", t)
-    return [s.replace("\x02", ".").strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z(])", t) if s.strip()]
+    return [s.replace("\x02", ".").strip() for s in re.split(r"\x04\s*|(?<=[.!?])\s+(?=[A-Z(])", t) if s and s.strip()]
+
+
+def _name(s):
+    """'VAN DER BERG' -> 'Van Der Berg', 'MCDONALD' -> 'McDonald', 'Weber' -> 'Weber'."""
+    s = s.strip(" ,.:;")
+    if not s.isupper():
+        return s
+    t = s.title()
+    return re.sub(r"\bMc([a-z])", lambda m: "Mc" + m.group(1).upper(), t)
 
 
 def _numbered_refs(refs):
-    """For papers that cite as [12]: number -> 'Surname (year)' from a numbered reference list."""
+    """For papers that cite as [12]: number -> 'Surname (year)' or 'Surname and Surname (year)', from a numbered
+    reference list whose entries may wrap over several lines and print names in capitals."""
     out = {}
-    for m in re.finditer(r"^\s*\[(\d+)\]\s*([A-Z][A-Za-z'\-]+)[^\n]*?\b((?:19|20)\d\d)", refs, re.M):
-        out[m.group(1)] = f"{m.group(2)} ({m.group(3)})"
+    for e in re.split(r"\n(?=\s*\[\d+\])", "\n" + refs):
+        m = re.match(r"\s*\[(\d+)\]\s*(.+)", re.sub(r"\s+", " ", e).strip())
+        yr = re.search(r"\b((?:19|20)\d\d)[a-z]?\b", e)
+        if not m or not yr:
+            continue
+        head = re.split(r"[:\"“]|\(?\b(?:19|20)\d\d[a-z]?\b", m.group(2))[0]   # the authors: before the year or title
+        first = _name(head.split(",")[0])
+        segs = [x.strip() for x in re.split(r",|\band\b|&", head, flags=re.I) if x.strip(" .")]
+        n_auth = 1 + max(0, len(segs) - 2) if len(segs) >= 2 and re.fullmatch(r"(?:[A-Z][A-Za-z]*\.?\s*)+", segs[1]) \
+            else len(segs)                                   # "Surname, Given, and Given Surname": 2 authors
+        if not first or not first[0].isupper():
+            continue
+        last = _name(segs[-1].split()[-1]) if n_auth == 2 else ""
+        label = first + (f" and {last}" if n_auth == 2 else " et al." if n_auth > 2 else "")
+        out[m.group(1)] = f"{label} ({yr.group(1)})"
     return out
 
 
 def _cites(text, refs, numbered=None):
-    """[(key, display)] for the author-year citations in text that the reference list confirms; key = 'surname year'."""
+    """[(key, display)] for the author-year citations in text that the reference list confirms; key = 'surname year'
+    (the last word of the first author's surname, lower case: 'Van Der Berg (1985)' -> 'berg 1985')."""
     if numbered:
-        text = re.sub(r"\[(\d+(?:\s*[,;]\s*\d+)*)\]",
-                      lambda m: "; ".join(numbered.get(x.strip(), m.group(0)) for x in re.split(r"[,;]", m.group(1))), text)
+        def sub(m):
+            parts = [numbered.get(x.strip()) for x in re.split(r"[,;]", m.group(1))]
+            if not all(parts):
+                return m.group(0)
+            before = text[max(0, m.start() - 60):m.start()]
+            if len(parts) == 1 and re.search(re.escape(parts[0].split(" (")[0].split()[0]) + r"\b[^.;\[\]]*$", before, re.I):
+                return "(" + parts[0].rsplit("(", 1)[1]           # "Smith and Jones [8]" -> "Smith and Jones (1990)"
+            return "; ".join(parts)
+        text = re.sub(r"\[(\d+(?:\s*[,;]\s*\d+)*)\]", sub, text)
     out = []
     for auth, yr in CITE.findall(text):
         sur = re.split(r",? (?:and|&) | et al\.", auth)[0].strip()
-        if sur in NOT_AUTHORS or not sur[:1].isupper():
+        if sur in NOT_AUTHORS or sur.title() in NOT_AUTHORS or not sur[:1].isupper():
             continue
-        if refs and not any(yr in refs[m.start():m.start() + 300] for m in re.finditer(re.escape(sur), refs)):
+        if refs and not any(yr in refs[m.start():m.start() + 300] for m in re.finditer(re.escape(sur), refs, re.I)):
             continue
-        key = f"{sur.lower()} {yr}"
+        key = f"{sur.split()[-1].lower()} {yr}"
+        full = next((d for d in (numbered or {}).values() if d.split(" (")[0].split(" and ")[0].split(" et al")[0]
+                     .split()[-1].lower() == key.split()[0] and d.endswith(f"({yr})")), None)
         if key not in [k for k, _ in out]:
-            out.append((key, f"{auth} ({yr})"))
+            out.append((key, full or f"{_name(auth)} ({yr})"))
     return out
 
 
@@ -507,9 +624,17 @@ def _relations(clause):
     return [r for r, pat in RELATIONS if re.search(pat, low)]
 
 
+def _stem(w):
+    for suf in ("ations", "ation", "ings", "ing", "ers", "ies", "ied", "es", "ed", "er", "ly", "s"):
+        if len(w) > len(suf) + 3 and w.endswith(suf):
+            w = w[:-len(suf)]
+            break
+    return w[:5]
+
+
 def _stems(text):
     words = re.findall(r"[a-z][a-z\-]{3,}", re.sub(r"\\\(.+?\\\)", " ", text.lower()))
-    return {w[:5] for w in words if w not in STOP and not re.fullmatch(r"(?:19|20)\d\d", w)}
+    return {_stem(w) for w in words if w not in STOP and not re.fullmatch(r"(?:19|20)\d\d", w)}
 
 
 def _attribute(clauses, refs, numbered=None):
@@ -536,11 +661,17 @@ def positioning(pages, refs):
     normal = ws(flat)                                   # page starts measured in whitespace-normalised text
     offs = [len(ws("\n".join(pages[:i]) + ("\n" if i else ""))) for i in range(len(pages))]
     sents, works, prio, strands = [], {}, [], []
-    pos = 0
+    pos, every, fn = 0, [], None                        # every: (page, sentence); fn: the footnote being read
     for s in _sentences(flat):
         k = normal.find(s[:40], pos)
         pos = k if k >= 0 else pos
         page = max(i for i, off in enumerate(offs) if off <= pos) + 1
+        fm = re.match(r"(\d{1,2})\s?(?=[\"“'A-Z])", s)
+        if fm:
+            fn = (int(fm.group(1)), page)
+        elif fn and fn[1] != page:
+            fn = None
+        every.append((page, s))
         if PRIORITY_LIT.search(s):
             prio.append({"page": page, "text": s})
         for m in STRAND.finditer(s):
@@ -549,7 +680,7 @@ def positioning(pages, refs):
         prev = sents[-1] if sents else None
         if not cites:
             # "We differ from them in ..." continues the previous sentence's works
-            if prev and prev["works"] and len(prev["works"]) <= 2 and \
+            if prev and prev["works"] and len(prev["works"]) <= 2 and prev["page"] == page and \
                     re.match(r"(?i)(he|she|they|them|his|her|their|this (paper|work|approach)|these (papers|works)|we differ|unlike (him|her|them))\b", s):
                 rel = _relations(s)
                 for k in prev["works"]:
@@ -559,8 +690,16 @@ def positioning(pages, refs):
             continue
         clauses = re.split(r";|,\s+(?=(?:but|while|whereas|although|and unlike|unlike)\b)", s)
         att = _attribute(clauses, refs, numbered) if len(cites) > 1 else {cites[0][0]: set(_relations(s))}
+        anchor = ""
+        if fn and fn[1] == page:                       # a footnote citation: its words belong to the marked sentence
+            body = [t for pg, t in every[:-1] if pg == page and not re.match(r"\d{1,2}\s?[\"“'A-Z]", t)]
+            hit = next((i for i, t in enumerate(body) if re.search(rf"[A-Za-z)\]][.,;:]?{fn[0]}(?=\s|$)", t)), None)
+            if hit is not None:
+                anchor = " ".join(body[max(0, hit - 3):hit + 1])
         for key, disp in cites:
-            w = works.setdefault(key, {"cite": disp, "relations": [], "mentions": 0, "pages": [], "sentences": []})
+            w = works.setdefault(key, {"cite": disp, "relations": [], "mentions": 0, "pages": [], "sentences": [], "anchors": []})
+            if anchor and anchor not in w.setdefault("anchors", []):
+                w["anchors"].append(anchor)
             w["relations"] = sorted(set(w["relations"]) | att.get(key, set()), key=[r for r, _ in RELATIONS].index)
             w["mentions"] += 1
             w["pages"] = sorted(set(w["pages"]) | {page})
@@ -602,15 +741,18 @@ def lit_check(frames, outdir, write=True):
     ctx = {}
     for k, w in lit["works"].items():
         idx = set(w["sentences"]) | {i + 1 for i in w["sentences"] if i + 1 < len(sents) and not sents[i + 1]["works"]}
-        ctx[k] = " ".join(sents[i]["text"] for i in sorted(idx))
-    pos_text = " ".join(s["text"] for s in sents) + " " + " ".join(
+        ctx[k] = " ".join(sents[i]["text"] for i in sorted(idx)) + " " + " ".join(w.get("anchors", []))
+    pos_text = " ".join(s["text"] for s in sents) + " " + " ".join(" ".join(w.get("anchors", [])) for w in lit["works"].values()) + " " + " ".join(
         json.load(open(os.path.join(outdir, "inventory.json"))).get("contributions", []) if os.path.exists(os.path.join(outdir, "inventory.json")) else [])
     warn, chk, rows, seen_keys = [], [], [], set()
     lit_frames = [f for f in frames if len({k for k, _ in _cites(f["text"], refs, numbered)}) >= 2
                   or re.search(r"(?i)literature|related work|prior work|contribution", f["title"])]
     for f in frames:
         n = f["n"]
-        for where, body in (("frame", detex(f["raw"], lines=True)), ("notes", f["notes"])):
+        raw = f["raw"].lstrip()
+        if raw.startswith("{"):                        # the title is a claim of its own, not the first table row
+            raw = f["title"].replace("\n", " ") + "\n" + raw[brace(raw, 0) + 1:]
+        for where, body in (("frame", detex(raw, lines=True)), ("notes", f["notes"])):
             for line in body.splitlines():
                 if line.startswith(("SRC:", "CUT:")):
                     continue
@@ -794,12 +936,14 @@ def check(src, outdir, mapfile, spelling=None):
         for num in sorted(set(re.findall(r"(?<![\w.\\])\d+(?:\.\d+)?%?", text))):
             if re.search(rf"\b({KINDS}|Thm|Prop|Def|Sec|Lemma|Eq)\.?\s+{re.escape(num)}\b|pp?\.\s*{re.escape(num)}\b", text): continue
             if (len(num) == 4 and num[:2] in ("19", "20")) or num == str(n): continue
+            if num.endswith("%") and re.search(rf"(?<![\d.]){re.escape(num[:-1])}\s*(?:per\s*cent|percent)", " ".join(pages), re.I):
+                continue                                   # "10 per cent" in the paper, "10%" on the slide
             if norm(num) not in allnorm:
                 (chk if script else warn).append(f"frame {n}: number {num} not in the paper" + (f" (confirm in {script.group(0)})" if script else "; name the script that computes it in SRC"))
         for auth, yr in CITE.findall(nomath(text)):
             sur = re.split(r",? (?:and|&) | et al\.", auth)[0].strip()
             if sur in NOT_AUTHORS or n == 1: continue
-            if not any(yr in refs[m.start():m.start() + 300] for m in re.finditer(re.escape(sur), refs)):
+            if not any(yr in refs[m.start():m.start() + 300] for m in re.finditer(re.escape(sur), refs, re.I)):
                 warn.append(f"frame {n}: citation {auth} ({yr}) not in the paper's references")
         at = " ".join(pages[p - 1] for p in anchored if 0 < p <= len(pages)).lower()
         words = nomath(text)
@@ -823,9 +967,12 @@ def check(src, outdir, mapfile, spelling=None):
         # formal result boxes against the verbatim transcriptions in statements.json (§2.1, §7.4)
         for label, inner in f["boxes"]:
             lm = re.match(rf"\s*({KINDS}|{'|'.join(ABBR)})\.?\s+([A-Z]?\d+(?:\.\d+)*[a-z]?)", label, re.I)
-            if not lm:
+            base = re.sub(r"\s*\([^)]*\)\s*$", "", label).strip().lower()
+            named = next((k for k in (stm or {}) if k.lower() == base), None) or \
+                next((k for k, it in items.items() if it.get("named") and k.lower() == base), None)
+            if not lm and not named:
                 continue                                  # an unlabelled box is an informal version, checked by eye
-            key = f"{ABBR.get(lm.group(1).lower(), lm.group(1).capitalize())} {lm.group(2)}"
+            key = named or f"{ABBR.get(lm.group(1).lower(), lm.group(1).capitalize())} {lm.group(2)}"
             s = (stm or {}).get(key, {})
             if stm is None:
                 warn.append("no paper/statements.json: transcribe every boxed statement from its page image (§2.1)")
@@ -843,6 +990,15 @@ def check(src, outdir, mapfile, spelling=None):
                     warn.append(f"frame {n}: {key} box has ${x.strip()}$, which differs from the transcribed statement "
                                 "(fix it, or declare the change in notation_map.json)")
             rw, bw = nomath(ref).lower(), nomath(btext).lower()
+            words = lambda t: re.findall(r"[a-z]+(?:['’][a-z]+)?", t)
+            sm = difflib.SequenceMatcher(a=words(rw), b=words(bw), autojunk=False)
+            gone = [w for op, i1, i2, j1, j2 in sm.get_opcodes() if op in ("delete", "replace") for w in words(rw)[i1:i2]]
+            new = [w for op, i1, i2, j1, j2 in sm.get_opcodes() if op in ("insert", "replace") for w in words(bw)[j1:j2]]
+            said = [l.lower() for l in notes.splitlines() if re.search(r"(?i)\b(drop|omit|leave out|left out|without)", l)]
+            declared = not new and gone and any(all(re.search(rf"\b{re.escape(w)}\b", l) for w in gone) for l in said)
+            if (gone or new) and not declared:            # only a dropped qualifier, declared in the notes, is allowed
+                warn.append(f"frame {n}: {key} box rewords the paper's statement" + (f"; drops: {' '.join(gone[:8])}" if gone else "")
+                            + (f"; adds: {' '.join(new[:8])}" if new else "") + " (copy it from statements.json)")
             for q in SCOPE:
                 inr, inb = re.search(rf"\b{q}\b", rw), re.search(rf"\b{q}\b", bw)
                 if inr and not inb and q not in notes.lower():
@@ -856,6 +1012,8 @@ def check(src, outdir, mapfile, spelling=None):
         rep.append("")
     lw, lc, _ = lit_check(frames, outdir)               # citations against the paper's own positioning (§4.4)
     warn += lw; chk += lc
+    stated = {m.group(1) for w in lw for m in [re.search(r"priority claim '([^']+)'", w)] if m}
+    chk = [c for c in chk if not any(f"priority claim '{x}'" in c for x in stated)]   # already a WARN
     rep += ["## Pages to view as images", ", ".join(f"p.{p}" for p in sorted(visual))]
     rep += ["", "## WARN (fix)"] + [f"- {w}" for w in dict.fromkeys(warn)] + ["", "## CHECK (confirm)"] + [f"- {c}" for c in dict.fromkeys(chk)]
     open(os.path.join(outdir, "fidelity_report.md"), "w").write("\n".join(rep) + "\n")
