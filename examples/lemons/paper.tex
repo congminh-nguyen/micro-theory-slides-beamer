@@ -1,0 +1,116 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}[proposition]{Theorem}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\newtheorem{definition}{Definition}
+\title{Certification in a Market for Lemons: A Teaching Example\thanks{A short synthetic paper written to
+exercise the micro-theory-slides-beamer toolkit. Its results are textbook material
+(Akerlof, 1970; Viscusi, 1978); nothing here is new research.}}
+\author{Example Author}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Owners of used cars know their quality; buyers do not. We show that good cars can stay off the market even
+though every trade would create value, that cheaper certification raises total surplus once every good car
+is certified, and that introducing costly certification can lower total surplus.
+\end{abstract}
+
+\section{Introduction}
+When buyers cannot see quality, the price reflects the average car on offer, and owners of good cars may
+refuse it. We show that some good cars are never traded in any equilibrium (Proposition 1). We prove that
+cheaper certification weakly raises total surplus when every good car is certified (Theorem 2). We also show
+that introducing certification at a positive cost can lower total surplus (Proposition 3): owners pay to
+separate themselves from lemons, but no new trade is created. The model follows Akerlof (1970); certification
+as a costly signal goes back to Spence (1973) and Viscusi (1978), and intermediaries are studied by
+Lizzeri (1999).
+
+\section{Model}
+There is a unit mass of cars. A car is good or bad with equal probability. A good car is worth $10$ to
+buyers and a bad car is worth $4$. Half of the owners of good cars are keen and value their car at $8$;
+the other half are ready to sell and value it at $5$. Owners of bad cars value them at $2$. Every car is
+therefore worth more to buyers than to its owner.
+
+\begin{assumption}
+Owners know the quality of their own car; buyers observe only whether a car is certified.
+\end{assumption}
+
+\begin{assumption}
+Buyers are competitive: an uncertified car sells at buyers' expected value of the uncertified cars offered.
+\end{assumption}
+
+\begin{assumption}
+Certification reveals quality accurately and costs the owner $k \ge 0$.
+\end{assumption}
+
+\begin{definition}
+An equilibrium is a price $p_U$ for uncertified cars and a choice for each owner (keep, sell, or certify and
+sell) such that each choice is optimal given $p_U$, and $p_U$ equals buyers' expected value of the
+uncertified cars offered.
+\end{definition}
+
+Under Assumption 1 a certified good car sells at $10$. Under Assumption 2 buyers earn no surplus, so total
+surplus equals the owners' gains. Assumption 2 also pins down $p_U$. Without certification, if every car
+were offered the price would be $\tfrac12\cdot 10 + \tfrac12\cdot 4 = 7 < 8$, so keen owners withdraw.
+
+\section{Unravelling}
+\begin{proposition}
+There exist markets in which every car is worth more to buyers than to its owner, yet in every equilibrium
+some good cars are not traded.
+\end{proposition}
+
+\begin{proof}[Proof of Proposition 1]
+Take the model above without certification. If keen owners sold, the price would be at most $7 < 8$.
+Offered cars are then ready good cars and bad cars, so $\Pr(\text{good}\mid\text{offered}) = 1/3$ and
+$p_U = \tfrac13\cdot 10 + \tfrac23\cdot 4 = 6$. Ready owners sell ($6 > 5$) and keen owners keep their cars.
+The only other equilibrium has $p_U = 4$, where keen owners keep their cars too.
+\end{proof}
+
+\section{Certification}
+A keen owner certifies if and only if $10 - k \ge 8$, that is $k \le 2$.
+
+\begin{theorem}
+If $M'$ is identical to $M$ except $k' < k$, and every owner of a good car certifies in $M$, then every owner
+of a good car certifies in $M'$ and total surplus is weakly higher in $M'$.
+\end{theorem}
+
+\begin{proposition}
+There exist markets in which introducing certification at a positive cost lowers total surplus below its
+level in the highest-price equilibrium without certification.
+\end{proposition}
+
+Theorem 2 needs every good car to be certified in $M$; Proposition 3 shows why that hypothesis matters.
+
+\begin{proof}[Proof of Theorem 2]
+At $k$, every owner of a good car prefers certifying: $10 - k$ is at least the owner's value. At $k' < k$ the
+inequality still holds, so the same owners certify. The uncertified pool contains only bad cars, priced at
+$4$, in both markets. The same cars trade, and total surplus is the gains from trade minus $\tfrac12 k$,
+which is larger at $k'$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition 3]
+Without certification the highest-price equilibrium has $p_U = 6$ and total surplus
+$\tfrac14\cdot(10-5) + \tfrac12\cdot(4-2) = 9/4$. With $k = 3$, keen owners keep their cars ($7 < 8$),
+ready owners certify ($7 > 5$), and bad cars sell uncertified at $4$. The same cars trade, but certification
+costs $\tfrac14\cdot 3 = 3/4$, so total surplus falls to $3/2$. Owners of bad cars lose: their gain falls
+from $2$ to $1$.
+\end{proof}
+
+\section{Discussion}
+Proposition 1 and Theorem 2 together show that revealing quality pays only when it creates trade.
+Assumption 3 rules out noisy certification; with noise, Theorem 2 can fail. Assumption 2 also matters: a buyer with market power would capture part of the surplus.
+
+\begin{thebibliography}{9}
+\bibitem{a} Akerlof, G. A. (1970). The market for ``lemons'': Quality uncertainty and the market mechanism.
+  \textit{Quarterly Journal of Economics}, 84(3), 488--500.
+\bibitem{l} Lizzeri, A. (1999). Information revelation and certification intermediaries.
+  \textit{RAND Journal of Economics}, 30(2), 214--231.
+\bibitem{s} Spence, M. (1973). Job market signaling. \textit{Quarterly Journal of Economics}, 87(3), 355--374.
+\bibitem{v} Viscusi, W. K. (1978). A note on ``lemons'' markets with quality certification.
+  \textit{Bell Journal of Economics}, 9(1), 277--279.
+\end{thebibliography}
+\end{document}

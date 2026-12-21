@@ -1,0 +1,30 @@
+name: Bug report
+description: Something in the skill, the template or a script does not work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Command and full output
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: TeX Live year, Python version, operating system, and the agent you used (if any).
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal example
+      description: A short .tex file or synthetic paper that reproduces the problem. Please do not attach unpublished papers.

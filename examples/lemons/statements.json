@@ -1,0 +1,17 @@
+[
+ {
+  "key": "Proposition 1",
+  "page": 2,
+  "text": "There exist markets in which every car is worth more to buyers than to its owner, yet in every equilibrium some good cars are not traded."
+ },
+ {
+  "key": "Theorem 2",
+  "page": 2,
+  "text": "If $M'$ is identical to $M$ except $k' < k$, and every owner of a good car certifies in $M$, then every owner of a good car certifies in $M'$ and total surplus is weakly higher in $M'$."
+ },
+ {
+  "key": "Proposition 3",
+  "page": 2,
+  "text": "There exist markets in which introducing certification at a positive cost lowers total surplus below its level in the highest-price equilibrium without certification."
+ }
+]

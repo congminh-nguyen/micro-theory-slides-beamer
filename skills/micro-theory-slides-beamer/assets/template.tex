@@ -1,0 +1,418 @@
+% !TEX program = xelatex
+% micro-theory-slides-beamer template. Copy to talk.tex, keep the preamble, replace the sample frames.
+% The sample frames present a textbook example (a market for lemons with certification) to show every component.
+% Build: python3 build.py talk.tex   (XeLaTeX via latexmk; --handout and --notes give the other two PDFs)
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[aspectratio=169,10pt]{beamer}
+\ifdefined\mtsbnotes\usepackage{pgfpages}\setbeameroption{show notes on second screen=right}\fi
+\usepackage{appendixnumberbeamer}
+\usepackage{amsmath,amssymb,mathtools,booktabs,array}
+\usepackage{fontspec}
+\usepackage{unicode-math}   % after amsmath/mathtools
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,shapes.geometric}
+\usepackage[most]{tcolorbox}
+
+% ---------- fonts: static OpenType only (variable fonts break xdvipdfmx) ----------
+\usefonttheme{professionalfonts}   % maths stays in Computer Modern; text uses the sans below
+\IfFontExistsTF{SourceSansPro-Regular.otf}{%
+  \IfFontExistsTF{SourceSansPro-It.otf}
+    {\setsansfont{SourceSansPro-Regular.otf}[BoldFont=SourceSansPro-Semibold.otf,
+       ItalicFont=SourceSansPro-It.otf,BoldItalicFont=SourceSansPro-SemiboldIt.otf]}
+    {\setsansfont{SourceSansPro-Regular.otf}[BoldFont=SourceSansPro-Semibold.otf]}}{%
+  \IfFontExistsTF{FiraSans-Regular.otf}
+    {\setsansfont{FiraSans-Regular.otf}[BoldFont=FiraSans-SemiBold.otf,
+       ItalicFont=FiraSans-Italic.otf,BoldItalicFont=FiraSans-SemiBoldItalic.otf]}
+    {\IfFontExistsTF{Fira Sans}{\setsansfont{Fira Sans}[BoldFont={Fira Sans SemiBold}]}{}}}
+% maths: Latin Modern Math, scaled to the text font's x-height so formulas do not look small
+\setmathfont{latinmodern-math.otf}[Scale=MatchLowercase]
+\IfFontExistsTF{SourceSerifPro-Semibold.otf}
+  {\newfontfamily\titlefont{SourceSerifPro-Semibold.otf}}
+  {\newcommand{\titlefont}{\sffamily\bfseries}}
+
+% ---------- colour roles: fixed for the whole deck (SKILL.md §10) ----------
+% template roles: mechA = cheaper certification, mechB = costly certification, defc = good cars,
+% hlc = lemons (bad cars), navy = withdrawn or absorbing, muted = resources burnt
+\definecolor{paper}{HTML}{FBFBF8}  \definecolor{ink}{HTML}{1A1A1A}   \definecolor{navy}{HTML}{1F2A44}
+\definecolor{mechA}{HTML}{00795C}  \definecolor{mechB}{HTML}{A8437E} \definecolor{defc}{HTML}{0072B2}
+\definecolor{hlc}{HTML}{D55E00}    \definecolor{muted}{HTML}{5A6170} \definecolor{tint}{HTML}{EEF2F7}
+\colorlet{mechN}{navy} \colorlet{mechD}{defc} \colorlet{mechH}{hlc}
+
+% ---------- theme: plain, no navigation symbols, frame number bottom right ----------
+\setbeamercolor{background canvas}{bg=paper}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{frametitle}{fg=navy,bg=}
+\setbeamercolor{title}{fg=navy}
+\setbeamercolor{alerted text}{fg=hlc}
+\setbeamercolor{item}{fg=muted}
+\setbeamercolor{button}{bg=tint,fg=navy}
+\setbeamerfont{frametitle}{size=\Large}
+\setbeamerfont{button}{size=\scriptsize}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setbeamertemplate{itemize items}{\raisebox{0.3ex}{\rule{0.5ex}{0.5ex}}}
+\setbeamertemplate{frametitle}{\vskip3mm\parbox{\textwidth}{\raggedright\titlefont
+  \usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle}\vskip1mm}
+\setbeamertemplate{footline}{\hfill{\color{muted}\scriptsize\insertframenumber}\hspace*{5mm}\vspace*{2.5mm}}
+\setbeamertemplate{title page}{\vfill
+  {\titlefont\color{navy}\LARGE\inserttitle\par}\bigskip
+  {\insertauthor\par}\smallskip{\color{muted}\small\insertinstitute\par}\bigskip\bigskip
+  {\large\insertsubtitle\par}\vfill}
+\setbeamertemplate{note page}{\vskip4mm\small\insertnote}
+
+% ---------- page -> frame map for inspect_pdf.py (writes \jobname.frames) ----------
+\newcounter{srcframe}
+\AddToHook{env/frame/before}{\stepcounter{srcframe}}
+\newwrite\mtsbmap
+\AtBeginDocument{\immediate\openout\mtsbmap=\jobname.frames\relax}
+\AddToHook{shipout/before}{\immediate\write\mtsbmap{\thepage\space\arabic{srcframe}}}
+
+% ---------- words ----------
+\newcommand{\df}[1]{\textbf{\color{defc}#1}}           % a new term, on first use
+\newcommand{\hl}[1]{{\color{hlc}#1}}                    % the term under discussion
+\newcommand{\mA}[1]{\textbf{\color{mechA}#1}}           % mechanism or improvement 1
+\newcommand{\mB}[1]{\textbf{\color{mechB}#1}}           % mechanism or improvement 2
+\newcommand{\muted}[1]{{\color{muted}#1}}
+\newcommand{\lvl}[1]{{\color{muted}\scriptsize\MakeUppercase{#1}}}   % level label: INDIVIDUAL, MARKET
+\newcommand{\ub}[2]{\underbrace{#1}_{\text{\scriptsize #2}}}        % annotated term in an equation
+
+% ---------- components (SKILL.md §11.3) ----------
+\tcbset{mtsb/.style={enhanced,boxrule=0pt,arc=1pt,left=5pt,right=5pt,top=3pt,bottom=3pt,
+  before skip=4pt,after skip=4pt,halign=left,before upper={\hyphenpenalty=10000\exhyphenpenalty=10000}}}
+% formal result, paper's label and statement only: \begin{result}[A]{Proposition 1 (existence)} ... \end{result}
+\NewDocumentEnvironment{result}{O{N} m}
+  {\begin{tcolorbox}[mtsb,colback=mech#1!7,borderline west={2.2pt}{0pt}{mech#1}]%
+   {\bfseries\color{mech#1}#2.}\enspace\ignorespaces}
+  {\end{tcolorbox}}
+\newcommand{\gloss}[1]{\par\smallskip{\color{muted}\small #1}}   % one-line gloss under a result (not compared)
+% annotated equation in a light frame
+\NewDocumentCommand{\eqbox}{O{} m}{\begin{tcolorbox}[mtsb,colback=white,colframe=navy!22,
+  boxrule=0.5pt,halign=center,#1]\mbox{$\displaystyle #2$}\end{tcolorbox}}   % \mbox: never breaks; too wide = Overfull warning
+% chips: setup parameters, assumptions
+\NewDocumentCommand{\chip}{O{} m}{\tcbox[on line,colback=tint,boxrule=0pt,arc=2pt,left=3pt,right=3pt,
+  top=1.5pt,bottom=1.5pt,#1]{\small #2}}
+\newcommand{\setupline}[1]{\par\noindent\lvl{Setup}\enspace #1\par\smallskip}
+\NewDocumentCommand{\achip}{m m}{\tcbox[on line,colback=tint,boxrule=0pt,arc=2pt,left=4pt,right=4pt,
+  top=2pt,bottom=2pt]{\begin{tabular}{@{}l@{}}\small\bfseries\color{navy}#1\\[-1pt]\scriptsize\color{muted}#2\end{tabular}}}
+\NewDocumentCommand{\pill}{O{N} m}{\tcbox[on line,colback=mech#1,colupper=white,boxrule=0pt,arc=6pt,
+  left=4pt,right=4pt,top=1pt,bottom=1pt]{\small\bfseries #2}}
+% open question: label + the question, nothing else
+\NewDocumentCommand{\openq}{m}{\begin{tcolorbox}[mtsb,colback=navy!7,borderline west={2pt}{0pt}{navy!55}]%
+  \lvl{Open question}\par{\bfseries\color{navy}#1}\end{tcolorbox}}
+% one-line takeaway in a mechanism colour; the deck's synthesis sentence
+\NewDocumentCommand{\callout}{O{N} m}{\par\smallskip{\color{mech#1}\bfseries #2}\par}
+\newcommand{\takeaway}[1]{\par\medskip{\centering{\color{navy!50}\rule{2cm}{0.4pt}}\par\smallskip
+  {\titlefont\color{navy}\large #1}\par}}
+% model cards in a grid
+\NewDocumentEnvironment{mgrid}{O{3}}{\begin{tcbraster}[raster columns=#1,raster equal height,
+  raster column skip=4pt,raster row skip=4pt]}{\end{tcbraster}}
+\NewDocumentEnvironment{mcard}{m}{\begin{tcolorbox}[mtsb,colback=tint]\lvl{#1}\par\small}{\end{tcolorbox}}
+% two parallel panels: \begin{panel}[A]{Cheaper certification} ... \end{panel}, one per column
+\NewDocumentEnvironment{panel}{O{A} m}{\begin{tcolorbox}[mtsb,colback=mech#1!5,
+  borderline north={1.5pt}{0pt}{mech#1}]{\bfseries\color{mech#1}#2}\par\smallskip}{\end{tcolorbox}}
+% mechanism chains: \begin{chains}[step width] \chainrow[A]{Label}{\cstep[level]{text}\carrow ... \cres{result}[tag]} \end{chains}
+\newcounter{chaingrp}\newcounter{chainrowc}
+\newlength{\chainw}\newlength{\chainlabw}\setlength{\chainlabw}{2.3cm}
+\NewDocumentEnvironment{chains}{O{2.6cm}}{\stepcounter{chaingrp}\setlength{\chainw}{#1}\par\noindent
+  \begin{minipage}{\textwidth}}{\end{minipage}\par}
+\NewDocumentCommand{\chainrow}{O{A} m m}{\def\cvar{#1}\stepcounter{chainrowc}\par\noindent
+  \hbox to\chainlabw{\parbox[c]{\chainlabw}{\raggedright\small\bfseries\color{mech#1}#2\strut}\hss}#3\par\vspace{2pt}}
+\NewDocumentCommand{\cstep}{O{} m}{\begin{tcolorbox}[mtsb,nobeforeafter,box align=center,width=\chainw,
+  colback=white,colframe=mech\cvar!45,boxrule=0.5pt,left=3pt,right=3pt,halign=center,valign=center,
+  equal height group=ch\arabic{chainrowc}]\if\relax\detokenize{#1}\relax\else\lvl{#1}\par\fi
+  \small #2\end{tcolorbox}}
+\NewDocumentCommand{\cres}{m O{}}{\begin{tcolorbox}[mtsb,nobeforeafter,box align=center,width=\chainw,
+  colback=mech\cvar!13,boxrule=0pt,left=3pt,right=3pt,halign=center,valign=center,
+  equal height group=ch\arabic{chainrowc}]{\small\bfseries\color{mech\cvar}#1}%
+  \if\relax\detokenize{#2}\relax\else\par{\color{muted}\scriptsize #2}\fi\end{tcolorbox}}
+\newcommand{\carrow}{\hspace{2pt}{\color{mech\cvar}$\rightarrow$}\hspace{2pt}}
+\newcommand{\cgap}{\hspace{\chainw}\hspace{14pt}}   % an empty step, to align result columns
+% table helpers (booktabs): a stage row and tinted key rows
+\newcommand{\secrow}[2]{\multicolumn{#1}{@{}l}{\rule{0pt}{2.6ex}\lvl{#2}}\\}
+\newcommand{\keyrow}[1]{\rowcolor{mech#1!10}}   % first thing in its row: \keyrow{B}
+
+% ---------- figures ----------
+\tikzset{
+  invisible/.style={opacity=0,text opacity=0},
+  visible on/.style={alt={#1{}{invisible}}},          % \begin{scope}[visible on=<2->]: keeps its space
+  alt/.code args={<#1>#2#3}{\alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}},
+  fig/.style={font=\small,line width=0.6pt,>={Stealth[length=4.5pt]}},
+  box/.style={draw=navy!45,fill=white,rounded corners=1.5pt,align=center,inner sep=3pt,minimum height=7mm},
+  key/.style={box,draw=mechB,fill=mechB!10},
+  lemon/.style={box,draw=hlc,fill=hlc!10},
+  ok/.style={box,draw=defc,fill=defc!8},
+  absorb/.style={box,draw=navy,fill=navy,text=white},
+  lab/.style={font=\scriptsize,color=muted},
+  arr/.style={->,draw=navy!70}}
+
+% ---------- title page ----------
+\title{Paper title exactly as in the paper}
+\author{Authors (Institutions)}
+\institute{Presented by NAME \textperiodcentered{} SEMINAR}
+\subtitle{One sentence: the question and the answer, in plain words, with the two mechanisms in their
+  colours, \mA{cheaper certification} and \mB{costly certification}.}
+\date{}
+
+\begin{document}
+
+% ============ 1 TITLE ============
+\begin{frame}[plain]
+\titlepage
+\note{%
+Thirty seconds: who wrote the paper, and the one-sentence pitch.\par
+SRC: title page p.1; abstract p.1}
+\end{frame}
+
+% ============ 2 MODEL ============
+\begin{frame}{Owners know their car's quality, buyers do not, and an uncertified car sells at the average value on offer}
+\begin{mgrid}[3]
+\begin{mcard}{Environment}A unit mass of used cars, good or bad with equal probability\end{mcard}
+\begin{mcard}{Agents}One owner per car; many competitive buyers\end{mcard}
+\begin{mcard}{Choices}Owners keep, sell, or certify at cost $k$ and sell\end{mcard}
+\begin{mcard}{Preferences}Buyers value good cars at $10$, bad at $4$; owners at $8$ or $5$ (good), $2$ (bad)\end{mcard}
+\begin{mcard}{Information}Owners know quality; buyers see only a certificate\end{mcard}
+\begin{mcard}{Timing}Certify or not $\to$ offer $\to$ uncertified price clears $\to$ trade\end{mcard}
+\end{mgrid}
+\eqbox{p_U=\ub{\Pr(\text{good}\mid\text{uncertified, offered})}{what buyers infer}\cdot 10
+  +\bigl(1-\Pr(\text{good}\mid\text{uncertified, offered})\bigr)\cdot 4}
+\note{%
+Read the cards left to right, top to bottom, then the price equation term by term. Every car is worth more
+to buyers than to its owner, so every trade would create value.\par
+Time cue: 2 min.\par
+SRC: Sec 2 p.1}
+\end{frame}
+
+% ============ 3 QUESTION ============
+\begin{frame}{\mA{Cheaper certification} saves resources; \mB{costly certification} can burn more than it creates}
+\begin{chains}[3.6cm]
+\chainrow[A]{Cheaper certification}{\cstep{Certification costs less}\carrow\cstep{Every good car is still
+  certified, at lower cost}\carrow\cres{Total surplus weakly rises}[Thm 2]}
+\uncover<2->{\chainrow[B]{Costly certification}{\cstep[Individual]{Ready owners certify to escape the
+  lemon price}\carrow\cstep[Market]{Resources are spent; no new trade is created}\carrow
+  \cres{Total surplus can fall}[Prop 3 (existence)]}}
+\end{chains}
+\uncover<3->{\takeaway{Revealing quality pays when it creates trade, not when it only sorts sellers.}}
+\note{%
+Click 1: the green chain. Click 2: the magenta chain. Click 3: the synthesis.\par
+Green is a weak gain under a hypothesis (every good car certified). Magenta is an existence result: it can
+happen, not that it always does.\par
+Time cue: 4 min.\par
+SRC: Thm 2 p.2; Prop 3 p.2}
+\end{frame}
+
+% ============ 4 UNRAVELLING ============
+\begin{frame}{Owners withdraw good cars when the price reflects the average car on offer}
+\centering
+\begin{tikzpicture}[fig,node distance=7mm and 9mm]
+  \node[box] (pool) {Cars offered};
+  \node[box,right=of pool] (price) {Price $=$ average\\[-1pt]value on offer};
+  \node[box,right=of price] (dec) {Owner sells?\\[-1pt]$p\ge v_s$};
+  \node[ok,above right=1mm and 12mm of dec] (sold) {Offered\\[-1pt]at $p$};
+  \node[absorb,below right=1mm and 12mm of dec] (kept) {Withdrawn:\\[-1pt]never traded};
+  \draw[arr] (pool) -- (price);
+  \draw[arr] (price) -- (dec);
+  \draw[arr] (dec.east) -- node[lab,above,sloped] {yes} (sold.west);
+  \draw[arr] (dec.east) -- node[lab,below,sloped] {no} (kept.west);
+  \draw[arr] (sold.north) -- ++(0,4mm) -| (pool.north);
+\end{tikzpicture}
+\eqbox{\text{if every car were offered: }p=\ub{\tfrac12\cdot 10+\tfrac12\cdot 4}{average value to buyers}
+  =7<\ub{8}{keen owner's value}}
+\callout{Can good cars go unsold when every trade would create value?}
+\note{%
+Walk the loop left to right; the navy box is absorbing. Keen owners leave first, which lowers the average
+car on offer and so the price. End on the puzzle question.\par
+Time cue: 7 min.\par
+SRC: Sec 2 p.1; Sec 3 p.2; example\_check.py}
+\end{frame}
+
+% ============ 5 ADVERSE SELECTION ============
+\begin{frame}{The cars on offer are worse than the cars on the road}
+\begin{columns}[c]
+\column{0.37\textwidth}
+\begin{tikzpicture}[fig,x=8.2mm,y=10mm]
+  \node[box] (root) at (0,0) {Car};
+  \node[ok] (good) at (2.3,0.9) {good};
+  \node[lemon] (bad) at (2.3,-0.9) {bad};
+  \node[absorb] (keen) at (4.6,1.45) {kept};
+  \node[ok] (ready) at (4.6,0.35) {offered};
+  \node[lemon] (boff) at (4.6,-0.9) {offered};
+  \draw[arr] (root) -- node[lab,above left=-1pt] {$\tfrac12$} (good);
+  \draw[arr] (root) -- node[lab,below left=-1pt] {$\tfrac12$} (bad);
+  \draw[arr] (good) -- node[lab,above left=-1pt] {keen $\tfrac12$} (keen);
+  \draw[arr] (good) -- node[lab,below left=-1pt] {$\tfrac12$} (ready);
+  \draw[arr] (bad) -- node[lab,above] {1} (boff);
+\end{tikzpicture}
+\column{0.62\textwidth}
+\uncover<2->{\eqbox{\Pr(\text{good}\mid\text{offered})=
+  \frac{\underset{\text{good}}{\tfrac12}\times\underset{\text{ready}}{\tfrac12}}
+       {\tfrac12\times\tfrac12+\tfrac12\times\underset{\text{bad, always}}{1}}
+  ={\color{hlc}\tfrac13}}}
+\uncover<3->{\small\begin{tabular}{@{}>{\color{muted}\scriptsize}l l@{}}
+OBSERVED & a car is offered\\
+POSTERIOR & $\tfrac13<\tfrac12$, below the prior\\
+PRICE & $p_U=\tfrac13\cdot 10+\tfrac23\cdot 4=6<8$\\
+RESULT & \pill{keen owners keep their cars}
+\end{tabular}}
+\end{columns}
+\uncover<4->{\begin{result}[N]{Proposition 1 (existence)}There exist markets in which every car is worth more
+to buyers than to its owner, yet in every equilibrium some good cars are not traded.\end{result}}
+\note{%
+Click order: tree, the update term by term, the belief chain, then the proposition.\par
+This is the highest-price equilibrium; the other one ($p_U=4$) loses keen owners too, which is why the
+proposition says ``every equilibrium''.\par
+Time cue: 10 min.\par
+SRC: Prop 1 p.2; proof of Prop 1 p.2; example\_check.py}
+\end{frame}
+
+% ============ 6 CHEAPER CERTIFICATION ============
+\begin{frame}[label=thm2]{\mA{Cheaper certification} keeps every good car certified and wastes less}
+\centering
+\begin{tikzpicture}[fig,x=24mm,y=4.6mm]
+  \draw[->,muted] (0,4) -- (4.3,4) node[lab,below left] {certification cost $k$};
+  \draw[->,muted] (0,4) -- (0,10.6) node[lab,above] {owner's payoff};
+  \fill[mechA!10] (0,4) rectangle (2,10.4);
+  \node[lab,text=mechA,align=center] at (1,5) {every good car\\certified};
+  \draw[thick,defc] (0,10) -- (4,6) node[lab,right,text=defc] {certify and sell: $10-k$};
+  \draw[dashed,navy] (0,8) -- (4,8) node[lab,right,text=navy] {keen owner keeps: $8$};
+  % the crossing is computed from the two lines, never typed (10 - k = 8)
+  \pgfmathsetmacro{\ks}{10-8}
+  \fill[navy] (\ks,8) circle (1.6pt) node[lab,above right,text=navy] {$k^*=2$};
+  \pgfmathsetmacro{\kM}{1.5}\pgfmathsetmacro{\kN}{1}
+  \fill[mechA] (\kM,10-\kM) circle (1.5pt) node[lab,above right,text=mechA] {$M$};
+  \fill[mechA] (\kN,10-\kN) circle (1.5pt) node[lab,above right,text=mechA] {$M'$};
+\end{tikzpicture}
+\begin{result}[A]{Theorem 2}If $M'$ is identical to $M$ except $k'<k$, and every owner of a good car certifies
+in $M$, then every owner of a good car certifies in $M'$ and total surplus is weakly higher in $M'$.
+\gloss{Comparison: same cars, owners and buyers; only the certification cost differs.}
+\end{result}
+\vspace{-2pt}\hfill\hyperlink{bk-thm2}{\beamergotobutton{Proof idea}}
+\note{%
+Below $k^*=2$ every owner of a good car certifies; the theorem compares two costs in that region.
+With $k=\tfrac32$ total surplus is $2$; with $k'=1$ it is $\tfrac94$.\par
+Time cue: 13 min.\par
+SRC: Thm 2 p.2; Sec 4 p.2; example\_check.py}
+\end{frame}
+
+% ============ 7 SEPARATION ============
+\begin{frame}{Certification separates good cars from lemons, and the uncertified price falls to the lemon value}
+\begin{columns}[t]
+\column{0.48\textwidth}
+\begin{panel}[N]{No certification: one price}
+\centering\begin{tikzpicture}[fig]
+  \node[box] (buyer) {Buyers};
+  \node[ok,right=24mm of buyer,yshift=8mm] (g) {ready good car};
+  \node[lemon,right=24mm of buyer,yshift=-8mm] (b) {bad car};
+  \draw[arr] (g) -- node[lab,above,sloped] {$6$} (buyer);
+  \draw[arr] (b) -- node[lab,below,sloped] {$6$} (buyer);
+\end{tikzpicture}
+\end{panel}
+\column{0.48\textwidth}
+\begin{panel}[B]{Certification: the price follows quality}
+\centering\begin{tikzpicture}[fig]
+  \node[box] (buyer) {Buyers};
+  \node[ok,right=24mm of buyer,yshift=8mm] (g) {certified good car};
+  \node[lemon,right=24mm of buyer,yshift=-8mm] (b) {uncertified car};
+  \draw[arr] (g) -- node[lab,above,sloped] {$10$} (buyer);
+  \draw[arr] (b) -- node[lab,below,sloped] {$4$} (buyer);
+\end{tikzpicture}
+\end{panel}
+\end{columns}
+\eqbox{p_U=\ub{\Pr(\text{good}\mid\text{uncertified})}{falls as good cars certify}\cdot 10
+  +\bigl(1-\Pr(\text{good}\mid\text{uncertified})\bigr)\cdot 4}
+\note{%
+Left: one price for every car offered. Right: once good cars certify, only lemons are left uncertified,
+so the uncertified price is the lemon value.\par
+Time cue: 16 min.\par
+SRC: Sec 4 p.2}
+\end{frame}
+
+% ============ 8 WELFARE ============
+\begin{frame}{\mB{Costly certification} at $k=3$ creates no new trade and burns part of the surplus}
+\setupline{\chip{certification cost $k=3$}\ \chip{without: highest-price equilibrium}}
+\begin{columns}[c]
+\column{0.33\textwidth}
+\centering
+\begin{tikzpicture}[fig,y=16mm]
+  \pgfmathsetmacro{\gN}{0.25}\pgfmathsetmacro{\bN}{2}       % without certification (example_check.py)
+  \pgfmathsetmacro{\gC}{0.5}\pgfmathsetmacro{\bC}{1}\pgfmathsetmacro{\cC}{0.75}   % with k = 3
+  \draw[muted] (-0.2,0) -- (3.0,0);
+  \fill[hlc] (0,0) rectangle (1,\bN);
+  \fill[defc] (0,\bN) rectangle (1,\bN+\gN);
+  \fill[hlc] (1.6,0) rectangle (2.6,\bC);
+  \fill[defc] (1.6,\bC) rectangle (2.6,\bC+\gC);
+  \fill[muted!35] (1.6,\bC+\gC) rectangle (2.6,\bC+\gC+\cC);
+  \node[lab,above] at (0.5,\bN+\gN) {total $\tfrac94$};
+  \node[lab,above] at (2.1,\bC+\gC+\cC) {gross $\tfrac94$};
+  \draw[muted] (2.6,\bC+\gC) -- (2.75,\bC+\gC) node[lab,right] {net $\tfrac32$};
+  \node[font=\scriptsize,text=white] at (0.5,\bN/2) {bad};
+  \node[font=\scriptsize,text=white] at (2.1,\bC/2) {bad};
+  \node[font=\scriptsize] at (2.1,\bC+\gC+\cC/2) {burnt};
+  \node[lab,below] at (0.5,0) {without};
+  \node[lab,below] at (2.1,0) {$k=3$};
+\end{tikzpicture}
+\column{0.65\textwidth}
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.3}% room for stacked fractions
+\begin{tabular}{@{}l c c@{}}
+\toprule
+ & Without & \mB{With $k=3$}\\
+\midrule
+\secrow{3}{1. Which cars trade?}
+share of cars traded & $\tfrac34$ & $\tfrac34$\\
+\secrow{3}{2. How much surplus is created?}
+gains from trade & $\tfrac94$ & $\tfrac94$\\
+certification costs & $0$ & $\tfrac34$\\
+\keyrow{B} total surplus & $\tfrac94$ & $\tfrac32$\\
+\secrow{3}{3. Who gets it?}
+owners of good cars & $\tfrac14$ & $\tfrac12$\\
+\keyrow{H} owners of bad cars & $2$ & $1$\\
+\bottomrule
+\end{tabular}
+\end{columns}
+\note{%
+Walk the three questions in order; the bars show the answer to the third. Ready owners gain a little, owners
+of bad cars lose more, and the difference is burnt on certification.\par
+Time cue: 20 min.\par
+SRC: Prop 3 p.2; proof of Prop 3 p.2; example\_check.py}
+\end{frame}
+
+% ============ 9 CONCLUSION ============
+\begin{frame}{Conclusion}
+\begin{chains}[3.6cm]
+\chainrow[A]{Cheaper}{\cstep{Certification costs less}\carrow\cstep{The same owners certify and pay
+  less}\carrow\cres{Total surplus weakly rises}[Thm 2]}
+\chainrow[B]{Costly}{\cstep[Individual]{Ready owners certify to escape the lemon price}\carrow
+  \cstep[Market]{The uncertified price falls to the lemon value}\carrow\cres{Owners of bad cars lose}[Prop 3]}
+\chainrow[B]{}{\cstep[Individual]{Certification costs are paid}\carrow\cstep[Market]{No new trade is
+  created}\carrow\cres{Total surplus can fall}[Prop 3]}
+\end{chains}
+\smallskip
+\noindent\lvl{The results rest on}\enspace
+\chip{\bfseries\color{navy}Owners know quality}\ \chip{\bfseries\color{navy}Competitive buyers}\
+\chip{\bfseries\color{navy}Accurate certification}
+\openq{Would certification paid for by buyers avoid the waste?}
+\note{%
+The whole talk on one slide. ``Owners of bad cars lose'' comes from the example in the proof of Prop 3, not
+from its statement. Competitive buyers is Assumption 2. The open question is ours, not a result. Leave this
+up for questions.\par
+CUT: none in the template.\par
+SRC: Prop 1 p.2; Thm 2 p.2; Prop 3 p.2; Sec 5 p.2}
+\end{frame}
+
+\appendix
+% ============ B1 BACKUP: PROOF IDEA ============
+\begin{frame}[label=bk-thm2]{Proof idea: Theorem 2}
+\begin{enumerate}\setlength{\itemsep}{14pt}
+\item \textbf{Same certifiers.} If every owner of a good car certifies at $k$, then $10-k$ is at least each
+  owner's value, and $10-k'$ is larger still.
+\item \textbf{Same trades.} Certified good cars sell at $10$; the uncertified pool holds only bad cars,
+  priced at $4$, in both markets.
+\item \textbf{Less waste.} Total surplus is the gains from trade minus $\tfrac12 k$, which is larger at $k'$.
+\end{enumerate}
+\vfill\hyperlink{thm2}{\beamerreturnbutton{Back to Theorem 2}}
+\note{%
+For questions only. Each step names what it establishes.\par
+SRC: proof of Thm 2 p.2}
+\end{frame}
+
+\end{document}

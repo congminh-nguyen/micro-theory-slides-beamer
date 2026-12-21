@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install Poppler
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Run tests (TeX-dependent tests skip here)
+        run: python -m pytest
+
+  template:
+    name: Build and inspect the template (TeX Live)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install TeX Live and Poppler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-xetex texlive-latex-recommended texlive-latex-extra texlive-pictures \
+            fonts-lmodern latexmk poppler-utils
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Run the full test suite
+        run: python -m pytest
+      - name: Build, inspect and check the example
+        run: make example PY=python
+      - name: Upload the rendered pages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: template-pages
+          path: |
+            work/talk.pdf
+            work/shots/contact.png
+          if-no-files-found: ignore

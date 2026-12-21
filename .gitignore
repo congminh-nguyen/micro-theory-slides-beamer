@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# LaTeX build files
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.xdv
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.frames
+
+# Working folders created by the tools
+work/
+shots/
+paper/
+dist/
+
+# PDFs, except the ones the repository ships
+*.pdf
+!examples/**/paper.pdf
+
+# OS
+.DS_Store

@@ -1,0 +1,9 @@
+# Tool configuration only; the skill's scripts are standalone and are not packaged.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
