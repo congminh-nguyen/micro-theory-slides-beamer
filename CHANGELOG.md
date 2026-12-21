@@ -88,8 +88,8 @@ All notable changes to this project are documented here. The format follows
 - References on method, Beamer craft, TikZ patterns and troubleshooting, the humanizer pass, and sources.
 - Synthetic example paper with transcribed statements, a pytest suite, and GitHub Actions CI.
 
-[Unreleased]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/compare/v1.3.0...HEAD
-[1.3.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/releases/tag/v1.3.0
+[Unreleased]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/compare/v.1.3.0...HEAD
+[1.3.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/releases/tag/v.1.3.0
 [1.2.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/tree/5cd4bbdeba1953a88f5aeeaa1d4bb29a990983b8
 [1.1.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/releases/tag/v1.1.0
 [1.0.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/tree/9d88250837f48dfa3301384a95fa95fc04006973
