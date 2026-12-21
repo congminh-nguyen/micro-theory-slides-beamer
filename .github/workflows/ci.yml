@@ -18,8 +18,8 @@ jobs:
       matrix:
         python: ["3.10", "3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - name: Install Poppler
@@ -33,25 +33,33 @@ jobs:
     name: Build and inspect the template (TeX Live)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install TeX Live and Poppler
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get install -y \
             texlive-xetex texlive-latex-recommended texlive-latex-extra texlive-pictures \
-            fonts-lmodern latexmk poppler-utils
+            texlive-fonts-recommended fonts-lmodern latexmk poppler-utils
+          xelatex --version | head -1
       - name: Install Python dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Run the full test suite
         run: python -m pytest
       - name: Build, inspect and check the example
         run: make example PY=python
+      - name: Show LaTeX logs on failure
+        if: failure()
+        run: |
+          for f in work/*.log /tmp/pytest-of-*/pytest-*/*/*.log; do
+            [ -f "$f" ] || continue
+            echo "::group::$f"; grep -n -A3 '^!' "$f" | head -40; tail -40 "$f"; echo "::endgroup::"
+          done
       - name: Upload the rendered pages
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: template-pages
           path: |

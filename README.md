@@ -74,7 +74,7 @@ The full workflow is in [`SKILL.md`](skills/micro-theory-slides-beamer/SKILL.md)
 On Ubuntu, a minimal TeX setup that builds the template is:
 
 ```bash
-sudo apt install texlive-xetex texlive-latex-recommended texlive-latex-extra texlive-pictures fonts-lmodern latexmk poppler-utils
+sudo apt install texlive-xetex texlive-latex-recommended texlive-latex-extra texlive-pictures texlive-fonts-recommended fonts-lmodern latexmk poppler-utils
 ```
 
 ## Installation

@@ -50,22 +50,30 @@ def run_latex(tex, jobname=None, pre=None):
         src = (jobname or "wrap") + ".tex"
         open(os.path.join(d, src), "w").write(pre + "\\input{" + base[:-4] + "}\n")
     job = jobname or base[:-4]
+    logfile, pdf = os.path.join(d, job + ".log"), os.path.join(d, job + ".pdf")
+    if os.path.exists(pdf):
+        os.remove(pdf)                        # so a failed run cannot pass off an old PDF as new
+    output = ""
     if shutil.which("latexmk"):
         cmd = ["latexmk", "-xelatex", "-interaction=nonstopmode", "-file-line-error", f"-jobname={job}", src]
-        subprocess.run(cmd, cwd=d, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    else:
+        output = subprocess.run(cmd, cwd=d, capture_output=True, text=True, errors="replace").stdout
+    elif shutil.which("xelatex"):
         for _ in range(3):
-            subprocess.run(["xelatex", "-interaction=nonstopmode", "-file-line-error", f"-jobname={job}", src],
-                           cwd=d, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            log = open(os.path.join(d, job + ".log"), errors="replace").read()
+            output = subprocess.run(["xelatex", "-interaction=nonstopmode", "-file-line-error", f"-jobname={job}", src],
+                                    cwd=d, capture_output=True, text=True, errors="replace").stdout
+            if not os.path.exists(logfile):
+                break
+            log = open(logfile, errors="replace").read()
             if not re.search(r"Rerun to get|Label\(s\) may have changed", log):
                 break
-    return os.path.join(d, job + ".log"), os.path.join(d, job + ".pdf")
+    return logfile, pdf, output
 
 
 def digest(logfile, tex, spans):
     """ERROR / WARN lines from the log, each tied to its frame."""
     out, seen = [], set()
+    if not os.path.exists(logfile):
+        return [("ERROR", "LaTeX did not run (no log file): install TeX Live with xelatex and latexmk")]
     log = open(logfile, errors="replace").read()
     name = re.escape(os.path.basename(tex))
 
@@ -147,14 +155,17 @@ def main():
     ap.add_argument("--minutes", type=int)
     a = ap.parse_args()
     spans, app = frame_spans(a.tex)
-    log, pdf = run_latex(a.tex)
+    log, pdf, output = run_latex(a.tex)
     res = digest(log, a.tex, spans)
+    if not os.path.exists(pdf) and not any(l == "ERROR" for l, _ in res):
+        tail = "\n      ".join(output.strip().splitlines()[-12:])
+        res.insert(0, ("ERROR", f"no PDF was produced; see {os.path.basename(log)}. Last compiler output:\n      {tail}"))
     base = a.tex[:-4]
     if a.handout:
-        hl, _ = run_latex(a.tex, os.path.basename(base) + "-handout", "\\PassOptionsToClass{handout}{beamer}\n")
+        hl, _, _ = run_latex(a.tex, os.path.basename(base) + "-handout", "\\PassOptionsToClass{handout}{beamer}\n")
         res += [(l, "handout: " + m) for l, m in digest(hl, a.tex, spans) if l == "ERROR"]
     if a.notes:
-        nl, _ = run_latex(a.tex, os.path.basename(base) + "-notes", "\\def\\mtsbnotes{}\n")
+        nl, _, _ = run_latex(a.tex, os.path.basename(base) + "-notes", "\\def\\mtsbnotes{}\n")
         res += [(l, "notes: " + m) for l, m in digest(nl, a.tex, spans) if l == "ERROR"]
     res += lint(a.tex, spans, app, a.minutes)
     for lvl, msg in res:
