@@ -24,7 +24,8 @@ All notable changes to this project are documented here. The format follows
   makes a hand-edited `talk.tex` the base of the next round.
 
 ### Changed
-- The example paper has a related-literature paragraph (now three pages); the template has 11 frames, 16 pages.
+- The example is now titled a teaching note on Akerlof's market for lemons, with no invented author, and has a
+  related-literature paragraph (three pages); the template has 11 frames, 16 pages.
 - `build.py` deletes the old PDF before compiling and reports a missing PDF as an error with the compiler output.
 
 ## [1.0.0] - 2026-12-21
@@ -43,5 +44,5 @@ All notable changes to this project are documented here. The format follows
 - Synthetic example paper with transcribed statements, a pytest suite, and GitHub Actions CI.
 
 [Unreleased]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/releases/tag/v1.0.0
+[1.1.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/releases/tag/v1.1.0
+[1.0.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/tree/9d88250837f48dfa3301384a95fa95fc04006973

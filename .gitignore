@@ -18,6 +18,9 @@ __pycache__/
 *.synctex.gz
 *.frames
 
+# Papers for local testing (never committed)
+local/
+
 # Working folders created by the tools
 work/
 shots/

@@ -159,7 +159,11 @@ Colours are colour-blind safe and carry fixed roles across the deck; fonts fall 
 
 ## Try it on the example paper
 
-[`examples/lemons/`](examples/lemons) holds a short synthetic paper that matches the template, with its statements already transcribed. From the repository root:
+[`examples/lemons/`](examples/lemons) holds a short teaching note on the best-known model in information economics, Akerlof's (1970) market for lemons, with certification as in Viscusi (1978). It matches the template, and its statements are already transcribed.
+
+Why a teaching note rather than the original paper: the classic papers are under their publishers' copyright, so they cannot be redistributed here. The note restates the textbook results in its own words, claims nothing new, names no invented author and cites only published work. To try the tools on a real paper, put the PDF in `local/` (git ignores it) and run the same commands on it.
+
+From the repository root:
 
 ```bash
 make example

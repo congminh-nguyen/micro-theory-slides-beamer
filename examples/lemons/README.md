@@ -1,6 +1,7 @@
-# Example: certification in a market for lemons
+# Example: certification in Akerlof's market for lemons
 
-A three-page synthetic paper written to exercise the toolkit. Its results are textbook material
+A three-page teaching note written for this repository to exercise the toolkit; it is not a research paper and
+claims nothing new. Its results are textbook material
 (Akerlof, 1970; Viscusi, 1978): adverse selection keeps some good cars off the market, cheaper certification
 weakly raises surplus once every good car is certified, and costly certification can lower surplus. The
 template deck (`skills/micro-theory-slides-beamer/assets/template.tex`) presents this paper, and its `SRC:`

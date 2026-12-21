@@ -7,7 +7,7 @@ clearer guidance are all welcome.
 
 Open an issue with the bug report template. Include the command you ran, its full output, your TeX Live and
 Python versions, and, if you can, a minimal `.tex` file that reproduces the problem. Please do not attach
-unpublished papers; a short synthetic example is enough.
+papers you may not share; a short example written for the purpose is enough.
 
 ## Making a change
 
@@ -19,6 +19,11 @@ unpublished papers; a short synthetic example is enough.
    `docs/images/` when the README figures change.
 6. Add an entry under **Unreleased** in `CHANGELOG.md`.
 7. Open a pull request using the template, and describe what you changed and why.
+
+## Papers and copyright
+
+Never commit a third-party paper. Examples in this repository are teaching notes written for it, citing
+published work only. Keep papers you test on in `local/`, which git ignores.
 
 ## Style
 
