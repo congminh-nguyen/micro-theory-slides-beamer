@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-21
+
 ### Added
 - Older journal layouts in `extract`: archive download stamps are removed before reading; unnumbered headings in
   capitals are found; statements under a name ("PRICING RULE: …") are extracted like numbered ones; an
@@ -58,6 +60,7 @@ All notable changes to this project are documented here. The format follows
 - References on method, Beamer craft, TikZ patterns and troubleshooting, the humanizer pass, and sources.
 - Synthetic example paper with transcribed statements, a pytest suite, and GitHub Actions CI.
 
-[Unreleased]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/releases/tag/v1.2.0
 [1.1.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/releases/tag/v1.1.0
 [1.0.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/tree/9d88250837f48dfa3301384a95fa95fc04006973

@@ -233,7 +233,7 @@ If you use this skill in your work, please cite it; GitHub's **Cite this reposit
   author  = {Nguyen, Cong Minh},
   title   = {micro-theory-slides-beamer: an Agent Skill for turning microeconomic theory papers into Beamer talks},
   year    = {2026},
-  version = {1.1.0},
+  version = {1.2.0},
   url     = {https://github.com/congminh-nguyen/micro-theory-slides-beamer},
   license = {MIT}
 }
