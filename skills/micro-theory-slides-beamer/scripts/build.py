@@ -139,7 +139,7 @@ def lint(tex, spans, app, minutes=None):
                 out.append(("CHECK", f"frame {k} ({t}): negative \\vspace inside a box pushes content past its border"))
         if k > 1 and "\\note" not in body:
             out.append(("WARN", f"frame {k} ({t}): no speaker notes"))
-        elif k > 1 and not re.search(r"^\s*SRC:", notes, re.M):
+        elif k > 1 and not re.search(r"(?:^|\\note\{|\\par)\s*%?\s*SRC:", notes, re.M):
             out.append(("WARN", f"frame {k} ({t}): notes have no SRC line"))
     main = [s for s in spans if app is None or s[0] < app]
     if minutes:

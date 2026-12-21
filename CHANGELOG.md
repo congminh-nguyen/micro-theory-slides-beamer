@@ -6,6 +6,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
+### Added
+- Journal layouts in `extract`: running heads and footers are dropped before sentences are read; a page whose words
+  run together in the text layer is read in Poppler's default mode instead; Roman subsection numbers ("III.A."),
+  "APPENDIX A: …" and headings wrapped over two lines are found; title and affiliation lines before the
+  introduction are skipped; a statement label in capitals after a running sentence ("we have / PROPOSITION 3.") is
+  read; remarks, examples and claims numbered afresh after each result are kept as "Remark 1 (after Proposition 4)".
+- Citations with three or more authors, a short name the paper defines ("Smith, Jones, and Lee (SJL) (1990)"), and
+  later mentions of that short name. Accented names match unaccented ones. A citation that lost its first author at
+  a page break is matched to its reference entry. A year one apart from the reference list (a dated working paper)
+  is matched, and `check` asks to confirm it.
+- "In this article, we …" and "this note shows …" count as pitch sentences; "JEL" and "Keywords" lines are cut
+  from the abstract; footnotes written "1. See …" and footnote marks set after a space are read.
+
+### Changed
+- "builds on" and "extends" are recorded only when the paper is the subject ("we extend …", "our model
+  builds on …"), not when a cited work extends something; "it follows that" and "the result extends to" are not
+  relations. A paper's "X was the first to …" is recorded as an origin for X, not as the paper's own priority claim.
+- On the slides, "X was the first to …" is checked against what the paper says about X; only a claim with no
+  citation is treated as the paper's priority claim. Ordinals ("our first result") are not priority claims.
+- The wording check on result boxes leaves formulas out (they are compared separately), so a box whose maths is
+  typeset is not reported as reworded.
+
+### Fixed
+- `build.py` accepts an `SRC:` line that opens the note (`\note{SRC: …}`).
+
 ## [1.2.0] - 2026-12-21
 
 ### Added
@@ -60,7 +87,8 @@ All notable changes to this project are documented here. The format follows
 - References on method, Beamer craft, TikZ patterns and troubleshooting, the humanizer pass, and sources.
 - Synthetic example paper with transcribed statements, a pytest suite, and GitHub Actions CI.
 
-[Unreleased]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/compare/v1.2.0...HEAD
-[1.2.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/releases/tag/v1.2.0
+[Unreleased]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/releases/tag/v1.3.0
+[1.2.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/tree/5cd4bbdeba1953a88f5aeeaa1d4bb29a990983b8
 [1.1.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/releases/tag/v1.1.0
 [1.0.0]: https://github.com/congminh-nguyen/micro-theory-slides-beamer/tree/9d88250837f48dfa3301384a95fa95fc04006973

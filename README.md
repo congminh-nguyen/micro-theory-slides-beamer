@@ -128,7 +128,7 @@ The scripts in [`scripts/`](skills/micro-theory-slides-beamer/scripts) work on t
 |---|---|
 | `python3 build.py talk.tex [--handout] [--notes] [--minutes 45]` | Compile with XeLaTeX via latexmk; report every error, overfull box, missing glyph and undefined reference **by frame**; lint the source (boxes, display equations, `\tiny`, notes and `SRC:` lines, frame count against the slot) |
 | `python3 inspect_pdf.py talk.pdf --tex talk.tex [--pages 3-5]` | Render every page to `shots/`, write a contact sheet, flag overflow, text below 7 pt, overlapping text and under-filled frames |
-| `python3 paper_tools.py extract paper.pdf paper/` | Map the paper: labelled or named statements with pages and citation counts, proofs, pitch sentences, how it positions itself in the literature (`literature.json`), warnings; create `statements.json` to fill. Handles older layouts: archive stamps, unnumbered headings, numbered references and footnote citations |
+| `python3 paper_tools.py extract paper.pdf paper/` | Map the paper: labelled or named statements with pages and citation counts, proofs, pitch sentences, how it positions itself in the literature (`literature.json`), warnings; create `statements.json` to fill. Handles older and journal layouts: archive stamps, running heads, unnumbered or Roman headings, numbered references, footnote and short-name citations |
 | `python3 paper_tools.py render paper.pdf paper/ 4,7-9` | Page images for reading mathematics exactly |
 | `python3 paper_tools.py check talk.tex paper/ [--map notation_map.json] [--spelling british\|american]` | Fidelity report: labels, page anchors, numbers, citations, hedges, spelling, every result box against its transcription, and the literature check below |
 | `python3 paper_tools.py literature talk.tex paper/` | Literature report: every citation on the slides and in the notes against how the paper positions that work (closest, builds on, extends, contrasts, complements), priority claims, and the paper's closest work |
@@ -233,7 +233,7 @@ If you use this skill in your work, please cite it; GitHub's **Cite this reposit
   author  = {Nguyen, Cong Minh},
   title   = {micro-theory-slides-beamer: an Agent Skill for turning microeconomic theory papers into Beamer talks},
   year    = {2026},
-  version = {1.2.0},
+  version = {1.3.0},
   url     = {https://github.com/congminh-nguyen/micro-theory-slides-beamer},
   license = {MIT}
 }
